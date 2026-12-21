@@ -522,8 +522,9 @@ const Store=(()=>{
 const ST=[
  {k:"enquiry",l:"Enquiry",c:"#8a94ad"},
  {k:"quoted",l:"Quoted",c:"#7c4dff"},
- {k:"booked",l:"Booked",c:"#1f4fd8"},
- {k:"done",l:"Done",c:"#0a9a6a"},
+ {k:"booked",l:"Pending",c:"#1f4fd8"},
+ {k:"progress",l:"In progress",c:"#f57c00"},
+ {k:"done",l:"Completed",c:"#0a9a6a"},
  {k:"invoiced",l:"Invoiced",c:"#e0a100"},
  {k:"paid",l:"Paid",c:"#3c4356"}
 ];
@@ -535,7 +536,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth
 const fmtDate=s=>{if(!s)return"";const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})};
 const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 
-let db=null,jobs=[],custs=[],sites=[],emps=[],view=(()=>{try{return localStorage.getItem("ss_view")||"home"}catch(e){return "home"}})(),filter="open",loaded={j:false,c:false};
+let db=null,jobs=[],custs=[],sites=[],emps=[],view=(()=>{try{return localStorage.getItem("ss_view")||"home"}catch(e){return "home"}})(),filter="all",loaded={j:false,c:false};
 
 function msg(t){$("msg").innerHTML=t?`<div class="msg">${esc(t)}</div>`:""}
 const isWorker=()=>typeof Store!=="undefined"&&Store.me&&Store.me.role==="worker";
@@ -552,14 +553,17 @@ function nextVisit(vs){const t=today();return vs.find(v=>v.date>=t)||vs[vs.lengt
 function siteText(j){const so=siteOf(j);return j.site||(so?siteLabel(so):"")}
 function siteLabel(x){return [x.name,x.addr].filter(Boolean).join(", ")}
 
+const JF=[
+ {k:"all",l:"All jobs",c:"var(--ink)",t:j=>!j.archived&&j.status!=="paid"},
+ {k:"booked",l:"Pending",c:"#1f4fd8"},
+ {k:"progress",l:"In progress",c:"#f57c00"},
+ {k:"done",l:"Completed",c:"#0a9a6a"},
+ {k:"invoiced",l:"Invoiced",c:"#e0a100"},
+ {k:"archived",l:"Archived",c:"var(--mute)",t:j=>j.archived||j.status==="paid"}
+];
+const jfTest=f=>{const x=JF.find(y=>y.k===f);return x&&x.t?x.t:(j=>!j.archived&&j.status===f)};
 function renderRail(){
-  const live=jobs.filter(j=>!j.archived);
-  const cnt=k=>live.filter(j=>j.status===k).length;
-  const open=live.filter(j=>j.status!=="paid").length;
-  const arc=jobs.length-live.length;
-  $("rail").innerHTML=`<button class="st" style="--c:var(--ink)" data-f="open" aria-pressed="${filter==="open"}"><div class="bar"></div><span class="n">${open}</span><span class="l">All open</span></button>`+
-   ST.map(s=>`<button class="st" style="--c:${s.c}" data-f="${s.k}" aria-pressed="${filter===s.k}"><div class="bar"></div><span class="n">${cnt(s.k)}</span><span class="l">${s.l}</span></button>`).join("")+
-   (arc?`<button class="st" style="--c:var(--mute)" data-f="archived" aria-pressed="${filter==="archived"}"><div class="bar"></div><span class="n">${arc}</span><span class="l">Archived</span></button>`:"");
+  $("rail").innerHTML=JF.map(f=>`<button class="st" style="--c:${f.c}" data-f="${f.k}" aria-pressed="${filter===f.k}"><div class="bar"></div><span class="n">${jobs.filter(jfTest(f.k)).length}</span><span class="l">${f.l}</span></button>`).join("");
 }
 function jobMatches(j,q){
   if(!q)return true;
@@ -569,7 +573,7 @@ function jobMatches(j,q){
 function renderJobs(){
   renderRail();
   const q=$("q").value.trim().toLowerCase();
-  let list=jobs.filter(j=>filter==="archived"?j.archived:!j.archived&&(filter==="open"?j.status!=="paid":j.status===filter)).filter(j=>jobMatches(j,q));
+  let list=jobs.filter(jfTest(filter)).filter(j=>jobMatches(j,q));
   list.sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.n||0)-(a.n||0));
   $("jcount").textContent=list.length+(list.length===1?" job":" jobs");
   if(!loaded.j){$("jobs").innerHTML=`<div class="empty">Loading your jobs…</div>`;return}
@@ -632,7 +636,7 @@ function renderDiary(){
   }
   $("days").innerHTML=html;
   const nd=jobs.filter(j=>j.status==="booked"&&!j.archived&&!visitsOf(j).length);
-  $("nodate").innerHTML=nd.length?`<div class="nd"><h3>Booked, no date yet (${nd.length})</h3><div class="dj">${nd.map(j=>slot(j)).join("")}</div></div>`:"";
+  $("nodate").innerHTML=nd.length?`<div class="nd"><h3>Pending, no date yet (${nd.length})</h3><div class="dj">${nd.map(j=>slot(j)).join("")}</div></div>`:"";
 }
 const VIEWS={
   home:{t:"Home",sec:"vHome",add:"job"},
@@ -650,7 +654,7 @@ const VIEWS={
 function renderNav(){
   const live=jobs.filter(j=>!j.archived),n=k=>live.filter(j=>j.status===k).length;
   const set=(id,v)=>{const e=$(id);if(e)e.textContent=v||""};
-  set("nEnq",n("enquiry"));set("nQuo",n("quoted"));set("nJob",n("booked")+n("done"));set("nInv",n("invoiced"));
+  set("nEnq",n("enquiry"));set("nQuo",n("quoted"));set("nJob",n("booked")+n("progress")+n("done"));set("nInv",n("invoiced"));
   const w=isWorker();document.querySelectorAll("#nav [data-v]").forEach(b=>{b.hidden=HIDDEN_VIEWS.includes(b.dataset.v)||w&&!WORKER_VIEWS.includes(b.dataset.v)});
   document.querySelectorAll("#nav [data-v]").forEach(b=>{if(b.dataset.v===view)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
 }
@@ -668,7 +672,7 @@ function renderHome(){
   const live=jobs.filter(j=>!j.archived),by=k=>live.filter(j=>j.status===k);
   const sum=a=>a.reduce((t,j)=>t+(isNaN(+j.value)?0:+j.value||0),0);
   const tile=(v,f,c,n,l,sub)=>`<button class="tile" data-go="${v}"${f?` data-f="${f}"`:""} style="--c:${c}"><span class="n">${n}</span><span class="l">${l}</span><span class="s">${sub||"&nbsp;"}</span></button>`;
-  const e=by("enquiry"),q=by("quoted"),b=by("booked"),d=by("done"),iv=by("invoiced");
+  const e=by("enquiry"),q=by("quoted"),b=by("booked"),pr=by("progress"),d=by("done"),iv=by("invoiced");
   const nodate=b.filter(j=>!visitsOf(j).length).length;
   const t=today(),tm=(()=>{const x=new Date();x.setDate(x.getDate()+1);return iso(x)})();
   const wkEnd=(()=>{const x=new Date();x.setDate(x.getDate()+7);return iso(x)})();
@@ -678,8 +682,9 @@ function renderHome(){
   $("home").innerHTML=`<div class="dash">
     ${tile("jobs","enquiry",S.enquiry.c,e.length,"Enquiries","to reply to")}
     ${tile("quotes","",S.quoted.c,q.length,"Quotes out",q.length?money(sum(q))+" ex VAT":"")}
-    ${tile("jobs","booked",S.booked.c,b.length,"Booked",nodate?nodate+" without a date":"")}
-    ${tile("jobs","done",S.done.c,d.length,"Done, to invoice",d.length?money(sum(d))+" ex VAT":"")}
+    ${tile("jobs","booked",S.booked.c,b.length,"Pending",nodate?nodate+" without a date":"")}
+    ${tile("jobs","progress",S.progress.c,pr.length,"In progress","")}
+    ${tile("jobs","done",S.done.c,d.length,"Completed, to invoice",d.length?money(sum(d))+" ex VAT":"")}
     ${tile("inv","",S.invoiced.c,iv.length,"Awaiting payment",iv.length?money(sum(iv))+" ex VAT":"")}
     ${tile("diary","","var(--ink)",week,"Visits next 7 days","")}
   </div>
@@ -694,7 +699,7 @@ function setView(v,f){
   if(!VIEWS[v]||HIDDEN_VIEWS.includes(v))v=HIDDEN_VIEWS.includes(v)?"jobs":"home";if(isWorker()&&!WORKER_VIEWS.includes(v))v="home";view=v;const V=VIEWS[v];
   ["vHome","vCust","vSites","vJobs","vDiary","vSoon","vEmp"].forEach(id=>$(id).hidden=id!==V.sec);
   $("pageTitle").textContent=V.t;document.title=V.t+" · Smart Sparkies";
-  if(V.sec==="vJobs"){filter=V.only||f||"open";$("rail").hidden=!!V.only;$("q").value=""}
+  if(V.sec==="vJobs"){filter=V.only||f||"all";$("rail").hidden=!!V.only;$("q").value=""}
   if(V.soon)$("soon").innerHTML=`<b>${esc(V.t)} is coming soon</b>${esc(V.soon)}`;
   const a=V.add;$("addBtn").hidden=!a;
   if(isWorker())$("addBtn").hidden=true;
@@ -984,7 +989,7 @@ function custView(id){
    <div class="owe${unpaid.length?" due":""}">${unpaid.length
      ?`<span class="ol">Unpaid invoices</span><span class="on">${unpaid.length}</span><span class="om">${esc(money(Math.round(ue*120)/100))} inc VAT</span><span class="os">${esc(money(ue))} ex VAT</span>`
      :`<span class="ol">Unpaid invoices</span><span class="on">0</span><span class="om">Nothing owed</span>`}</div>
-   ${toInv.length?`<p class="sub" style="margin:8px 0 0">${toInv.length} job${toInv.length===1?"":"s"} done and not invoiced yet.</p>`:""}
+   ${toInv.length?`<p class="sub" style="margin:8px 0 0">${toInv.length} job${toInv.length===1?"":"s"} completed and not invoiced yet.</p>`:""}
    <div class="cbtns"><button class="cbtn" id="cSites"><b>Sites</b><span>${cs.length} site${cs.length===1?"":"s"}</span></button><button class="cbtn" id="cJobs"><b>Jobs</b><span>${cj.length} job${cj.length===1?"":"s"}${open_?` · ${open_} open`:""}</span></button></div>
    <dl class="dl" style="margin-top:16px">${c.phone?`<dt>Phone</dt><dd><a href="tel:${esc(c.phone.replace(/\s/g,""))}">${esc(c.phone)}</a></dd>`:""}
    ${c.email?`<dt>Email</dt><dd><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></dd>`:""}
