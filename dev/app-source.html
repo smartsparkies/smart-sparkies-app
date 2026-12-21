@@ -768,7 +768,7 @@ function renderJP(){
   const ex=j.value===""||j.value==null||isNaN(+j.value)?null:+j.value;
   const vat=ex==null?null:Math.round(ex*20)/100;
   $("jp").innerHTML=`<div class="jpw">
-   <div class="jpbar"><button class="btn ghost" id="jpBack">← Back</button><span class="jno">${esc(j.no)}${j.archived?" · archived":""}</span></div>
+   <div class="jpbar"><button class="btn ghost" id="jpBack">← Back</button>${isWorker()?"":`<button class="btn ghost" id="jpEdit">Edit job</button>`}<span class="jno">${esc(j.no)}${j.archived?" · archived":""}</span>${isWorker()?"":`<button class="btn warn" id="vDel">Delete</button>`}</div>
    <h1 class="jph">${esc(j.title||"Untitled job")}</h1>
    <button class="stbtn" id="jpStatus" style="--c:${s.c}" aria-haspopup="dialog">${esc(s.l)}</button>
    <section class="jc"><h3>Customer</h3>
@@ -791,7 +791,7 @@ function renderJP(){
     <p style="margin:0;white-space:pre-wrap">${esc(j.notes||"—")}</p>
    </section>
    <p class="err" id="verr"></p>
-   <div class="acts"><button class="btn ghost" id="jpEdit">Edit job details</button>${j.archived?`<button class="btn ghost" id="vUnarc">Move to open</button>`:""}<span class="sp"></span>${isWorker()?"":`<button class="btn warn" id="vDel">Delete</button>`}</div>
+   ${j.archived?`<div class="acts"><button class="btn ghost" id="vUnarc">Move to open</button></div>`:""}
    <p class="sub" style="margin-top:14px">Created ${esc(fmtDate(j.created))}</p>
   </div>`;
   $("jpBack").addEventListener("click",closeJP);
@@ -800,9 +800,9 @@ function renderJP(){
   const pc=$("jpCost");pc&&pc.addEventListener("click",()=>costForm(j));
   const pa=$("jpAssign");pa&&pa.addEventListener("click",()=>assignPicker(j));
   $("jpNotes").addEventListener("click",()=>notesForm(j));
-  const je=$("jpEdit");if(isWorker())je.hidden=true;else je.addEventListener("click",()=>jobForm(j));
+  const je=$("jpEdit");je&&je.addEventListener("click",()=>jobForm(j));
   const ua=$("vUnarc");ua&&ua.addEventListener("click",async()=>{try{await saveJob(j,{archived:false})}catch(e){$("verr").textContent="Couldn't update."}});
-  const vd=$("vDel");vd&&vd.addEventListener("click",()=>confirmBox(`Delete ${j.no}?`,"This removes the job for good.",async()=>{await db.doc("jobs/"+j.id).delete();closeJP()}));
+  const vd=$("vDel");vd&&vd.addEventListener("click",()=>confirmBox(`Delete ${j.no}?`,`Are you sure? This permanently removes ${j.no} ${j.title||""}, with its bookings and notes. It can't be undone.`,async()=>{await db.doc("jobs/"+j.id).delete();closeJP()},close,"Yes, delete job"));
   const cb=$("jp").querySelector("[data-c]");cb&&cb.addEventListener("click",()=>custView(cb.dataset.c));
 }
 function statusPicker(j){
