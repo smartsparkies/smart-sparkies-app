@@ -421,8 +421,7 @@ function renderDiary(){
   }
   $("days").innerHTML=`<div class="wgrid">${html}</div>`;
   const tc=$("days").querySelector(".wcol.today");if(tc&&innerWidth<900){const g=$("days").querySelector(".wgrid");g.scrollLeft=Math.max(0,tc.offsetLeft-g.offsetLeft-8)}
-  const nd=jobs.filter(j=>j.status==="booked"&&!j.archived&&!visitsOf(j).length);
-  $("nodate").innerHTML=nd.length?`<div class="nd"><h3>Pending, no date yet (${nd.length})</h3><div class="dj">${nd.map(j=>slot(j)).join("")}</div></div>`:"";
+  $("nodate").innerHTML="";
 }
 const VIEWS={
   home:{t:"Home",sec:"vHome",add:"job"},
