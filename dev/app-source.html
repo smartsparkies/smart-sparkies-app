@@ -579,8 +579,12 @@ function renderMonth(){
   let h=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(d=>`<div class="mh">${d}</div>`).join("");
   for(let i=0;i<cells;i++){
     const d=new Date(start);d.setDate(d.getDate()+i);const k=iso(d);
+    const dj=onDay(k).map(x=>({...x.j,time:x.v.start}));
     const out=d.getMonth()!==mon.getMonth();
-    h+=`<button class="mc${out?" out":""}${k===t?" today":""}" data-m="${k}" aria-label="${esc(d.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"}))}: open this week"><span class="d">${d.getDate()}</span></button>`;
+    h+=`<button class="mc${out?" out":""}${k===t?" today":""}" data-m="${k}" aria-label="${esc(d.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"}))}, ${dj.length} job${dj.length===1?"":"s"}"><span class="d">${d.getDate()}</span>`+
+      dj.slice(0,3).map(j=>`<span class="mj" style="--c:${(S[j.status]||ST[0]).c}">${esc((j.time?j.time+" ":"")+(j.title||"Job"))}</span>`).join("")+
+      (dj.length>3?`<span class="more">+${dj.length-3} more</span>`:"")+
+      `<span class="dots">${dj.map(j=>`<i style="--c:${(S[j.status]||ST[0]).c}"></i>`).join("")}</span></button>`;
   }
   $("month").innerHTML=`<div class="mg">${h}</div>`;
 }
