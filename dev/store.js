@@ -3,7 +3,7 @@
 const Store=(()=>{
   const SB_URL="https://omogwqbylnnntkfylbsv.supabase.co";
   const SB_KEY="sb_publishable_ZRC_eTROCOW7vC7OEiRI3Q__LWFJoZ2";
-  const T=["customers","sites","jobs"];
+  const T=["customers","sites","jobs","employees"];
   const g=id=>document.getElementById(id);
   const ld=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
   const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){lastErr="This device's storage is full"}};
@@ -18,9 +18,12 @@ const Store=(()=>{
       fromRow:r=>({cust:r.customer_id,name:r.name||"",addr:r.addr||"",notes:r.notes||"",simproId:r.simpro_id,source:r.source||""})},
     jobs:{
       toRow:o=>{const vs=Array.isArray(o.visits)&&o.visits.length?o.visits:(o.date?[{date:o.date,start:o.time||"",end:""}]:[]);
-        return {n:num(o.n),no:o.no||null,title:o.title||"",customer_id:o.cust||null,site_id:o.siteId||null,site_text:o.site||null,status:o.status||"enquiry",visits:vs,next_date:day(o.date)||null,next_time:o.time||null,value:num(o.value),notes:o.notes||null,src:o.src||null,archived:!!o.archived,assigned_to:o.assignedTo||null,created_at:day(o.created)}},
-      fromRow:r=>({n:r.n,no:r.no||"",title:r.title||"",cust:r.customer_id||"",siteId:r.site_id||"",site:r.site_text||"",status:r.status,visits:r.visits||[],date:r.next_date||"",time:r.next_time||"",value:r.value==null?"":String(r.value),notes:r.notes||"",src:r.src||"",archived:!!r.archived,assignedTo:r.assigned_to||null,created:(r.created_at||"").slice(0,10),updated:r.updated_at})}
+        return {n:num(o.n),no:o.no||null,title:o.title||"",customer_id:o.cust||null,site_id:o.siteId||null,site_text:o.site||null,status:o.status||"enquiry",visits:vs,next_date:day(o.date)||null,next_time:o.time||null,value:num(o.value),notes:o.notes||null,src:o.src||null,archived:!!o.archived,employee_id:o.employeeId||null,created_at:day(o.created)}},
+      fromRow:r=>({n:r.n,no:r.no||"",title:r.title||"",cust:r.customer_id||"",siteId:r.site_id||"",site:r.site_text||"",status:r.status,visits:r.visits||[],date:r.next_date||"",time:r.next_time||"",value:r.value==null?"":String(r.value),notes:r.notes||"",src:r.src||"",archived:!!r.archived,assignedTo:r.assigned_to||null,employeeId:r.employee_id||"",created:(r.created_at||"").slice(0,10),updated:r.updated_at})}
   };
+  MAP.employees={
+    toRow:o=>({name:o.name||"",kind:o.kind||"employee",phone:o.phone||null,email:(o.email||"").trim().toLowerCase()||null,cost_rate:num(o.costRate),charge_rate:num(o.chargeRate),notes:o.notes||null,can_login:!!o.canLogin,active:o.active!==false}),
+    fromRow:r=>({name:r.name||"",kind:r.kind||"employee",phone:r.phone||"",email:r.email||"",costRate:r.cost_rate==null?"":String(r.cost_rate),chargeRate:r.charge_rate==null?"":String(r.charge_rate),notes:r.notes||"",canLogin:!!r.can_login,active:r.active!==false,userId:r.user_id||null,created:(r.created_at||"").slice(0,10)})};
   const clean=o=>{for(const k in o)if(o[k]===undefined)delete o[k];return o};
 
   let sb=null;try{sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"ss-auth"}})}catch(e){}
@@ -28,7 +31,7 @@ const Store=(()=>{
   let outbox=ld("ss_outbox",[]);
   let me=ld("ss_me",null); /* {id,email,role,name} cached so the app opens offline */
   let session=null,busy=false,lastSync=ld("ss_last",0),lastErr="";
-  const subs={customers:[],sites:[],jobs:[]};
+  const subs={customers:[],sites:[],jobs:[],employees:[]};
   const snap=t=>({docs:Object.entries(data[t]).map(([id,o])=>({id,data:()=>o}))});
   const emit=t=>subs[t].forEach(f=>f(snap(t)));
   const saveT=t=>sv("ss_"+t,data[t]);
@@ -174,6 +177,7 @@ const Store=(()=>{
 
   return {
     onChange:null,
+    get me(){return me},
     collection:t=>({onSnapshot:(f)=>{subs[t].push(f);setTimeout(()=>f(snap(t)),0);return()=>{}}}),
     doc:p=>{const [t,id]=p.split("/");return{
       set:async o=>{const c={...o};delete c.id;data[t][id]=c;saveT(t);queue(t,id,c);emit(t);ui();flush()},
