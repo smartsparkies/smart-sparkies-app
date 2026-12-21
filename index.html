@@ -183,6 +183,22 @@ body{padding-left:232px}
 .slot p{margin:0;color:var(--mute);font-size:14px}
 .addday{justify-self:start;border:1.5px dashed var(--line);background:none;border-radius:8px;padding:6px 12px;min-height:40px;color:var(--mute);font-weight:600;font-size:14px}
 .addday:hover{border-color:var(--blue);color:var(--blue)}
+.wgrid{display:grid;grid-template-columns:repeat(7,minmax(118px,1fr));border-left:1.5px solid var(--line);border-top:1.5px solid var(--line);overflow-x:auto;scroll-snap-type:x proximity}
+@media(max-width:899px){.wgrid{grid-template-columns:repeat(7,minmax(150px,1fr))}}
+.wcol{border-right:1.5px solid var(--line);border-bottom:1.5px solid var(--line);min-height:300px;display:flex;flex-direction:column;scroll-snap-align:start;min-width:0}
+.wcol.wkend{background:var(--card)}
+.wh{display:flex;align-items:baseline;gap:6px;padding:8px 10px;border-bottom:1.5px solid var(--line);position:sticky;top:0;background:inherit}
+.wh span{font-size:13px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.wh b{font-size:22px;font-weight:800;line-height:1}
+.wcol.today .wh{background:var(--blue);color:#fff}.wcol.today .wh span{color:#fff}
+.wb{display:grid;gap:6px;padding:8px;align-content:start;flex:1}
+.wb .addday{justify-self:stretch;text-align:center;padding:4px 6px;min-height:34px;font-size:13px}
+.cslot{display:grid;gap:1px;text-align:left;border:0;border-left:4px solid var(--c);background:var(--bg);border-radius:8px;padding:7px 8px;box-shadow:0 0 0 1px var(--line);width:100%;min-width:0}
+.wcol.wkend .cslot{background:var(--bg)}
+.cslot:hover{box-shadow:0 0 0 1.5px var(--c)}
+.cslot .t{font-weight:800;font-size:13px;font-variant-numeric:tabular-nums}
+.cslot b{font-size:14px;line-height:1.25;overflow-wrap:anywhere}
+.cslot .m{font-size:12px;color:var(--mute);line-height:1.3;overflow-wrap:anywhere}
 .mg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1.5px solid var(--line);border-left:1.5px solid var(--line)}
 .mh{font-size:13px;font-weight:600;color:var(--mute);padding:6px;border-right:1.5px solid var(--line);border-bottom:1.5px solid var(--line)}
 .mc{min-height:104px;padding:6px;border:0;border-right:1.5px solid var(--line);border-bottom:1.5px solid var(--line);background:var(--bg);text-align:left;display:flex;flex-direction:column;gap:3px;align-items:stretch}
@@ -602,6 +618,8 @@ const monday=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.se
 let wk=monday(new Date());
 function slot(j,v){const s=S[j.status]||ST[0];const c=custs.find(x=>x.id===j.cust);
   return `<button class="slot" style="--c:${s.c}" data-j="${esc(j.id)}"><span class="t">${esc(v?vTime(v):(j.time||"—"))}</span><span><h3>${esc(j.title||"Untitled job")}</h3><p>${esc([c&&c.name,siteText(j)||(c&&c.addr),s.l,others(j).length?"👷 "+others(j).join(", "):""].filter(Boolean).join(" · "))}</p></span></button>`}
+function cslot(j,v){const s=S[j.status]||ST[0];const c=custs.find(x=>x.id===j.cust);const o=others(j);
+  return `<button class="cslot" style="--c:${s.c}" data-j="${esc(j.id)}"><span class="t">${esc(v&&v.start?vTime(v):"Any time")}</span><b>${esc(j.title||"Untitled job")}</b><span class="m">${esc([c&&c.name,(siteOf(j)&&siteOf(j).addr)||j.site||(c&&c.addr)].filter(Boolean).join(" · "))}</span>${o.length?`<span class="m">👷 ${esc(o.join(", "))}</span>`:""}</button>`}
 let dmode="week",mon=new Date(new Date().getFullYear(),new Date().getMonth(),1);
 function onDay(k){const r=[];for(const j of jobs){for(const v of visitsOf(j))if(v.date===k)r.push({j,v})}return r.sort((a,b)=>(a.v.start||"99").localeCompare(b.v.start||"99"))}
 function renderMonth(){
@@ -637,9 +655,10 @@ function renderDiary(){
   for(let i=0;i<7;i++){
     const d=new Date(wk);d.setDate(d.getDate()+i);const k=iso(d);
     const dj=onDay(k);
-    html+=`<div class="day${k===t?" today":""}"><div class="dn"><span>${d.toLocaleDateString("en-GB",{weekday:"short"})}${k===t?" · today":""}</span><b>${d.getDate()}</b></div><div class="dj">${dj.map(x=>slot(x.j,x.v)).join("")}<button class="addday" data-d="${k}">+ Book a job</button></div></div>`;
+    html+=`<div class="wcol${k===t?" today":""}${i>4?" wkend":""}"><div class="wh"><span>${d.toLocaleDateString("en-GB",{weekday:"short"})}</span><b>${d.getDate()}</b></div><div class="wb">${dj.map(x=>cslot(x.j,x.v)).join("")}<button class="addday" data-d="${k}" aria-label="Book a job on ${esc(fmtDate(k))}">+ Book</button></div></div>`;
   }
-  $("days").innerHTML=html;
+  $("days").innerHTML=`<div class="wgrid">${html}</div>`;
+  const tc=$("days").querySelector(".wcol.today");if(tc&&innerWidth<900){const g=$("days").querySelector(".wgrid");g.scrollLeft=Math.max(0,tc.offsetLeft-g.offsetLeft-8)}
   const nd=jobs.filter(j=>j.status==="booked"&&!j.archived&&!visitsOf(j).length);
   $("nodate").innerHTML=nd.length?`<div class="nd"><h3>Pending, no date yet (${nd.length})</h3><div class="dj">${nd.map(j=>slot(j)).join("")}</div></div>`:"";
 }
