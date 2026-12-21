@@ -354,13 +354,16 @@ body.vdiary .wrap,body.vdiary .top{max-width:none;padding-left:20px;padding-righ
 <style>
 .jp{position:fixed;inset:0;z-index:6;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch}
 .jp[hidden]{display:none}
-.jpw{max-width:760px;margin:0 auto;padding:max(12px,env(safe-area-inset-top,0px)) max(4vw,16px) calc(32px + env(safe-area-inset-bottom,0px))}
+#jp.jp{left:232px}
+@media(max-width:899px){#jp.jp{left:0}}
+.jpw{max-width:none;margin:0;padding:max(12px,env(safe-area-inset-top,0px)) max(4vw,16px) calc(32px + env(safe-area-inset-bottom,0px))}
 .jpbar{display:flex;align-items:center;gap:8px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:1}
 .jpbar .jno{font-weight:700;color:var(--mute);flex:1;text-align:right}
 .jph{font-size:clamp(26px,6vw,36px);line-height:1.1;letter-spacing:-.02em;font-weight:800;margin:6px 0 4px}
 .stbtn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:99px;padding:10px 18px;min-height:44px;font-weight:700;font-size:16px;background:var(--c);color:#fff;margin:8px 0 4px}
 .stbtn::after{content:"▾";font-size:13px;opacity:.85}
-.jc{background:var(--card);border-radius:14px;padding:16px;margin-top:14px}
+.jgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:14px;margin-top:14px;align-items:start}
+.jc{background:var(--card);border-radius:14px;padding:16px}
 .jc h3{margin:0 0 8px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);display:flex;align-items:center;gap:8px}
 .jc h3 .sp{flex:1}
 .jc .big{font-size:22px;font-weight:800}
@@ -1009,6 +1012,7 @@ function renderJP(){
    <div class="jpbar"><button class="btn ghost" id="jpBack">← Back</button>${isWorker()?"":`<button class="btn ghost" id="jpEdit">Edit job</button>`}<span class="jno">${esc(j.no)}${j.archived?" · archived":""}</span>${isWorker()?"":`<button class="btn warn" id="vDel">Delete</button>`}</div>
    <h1 class="jph">${esc(j.title||"Untitled job")}</h1>
    <button class="stbtn" id="jpStatus" style="--c:${s.c}" aria-haspopup="dialog">${esc(s.l)}</button>
+   <div class="jgrid">
    <section class="jc"><h3>Customer</h3>
     ${c?`<div class="row"><button class="btn ghost sm" data-c="${esc(c.id)}">${esc(c.name)}</button>${c.phone?`<a class="btn ghost sm" href="tel:${esc(c.phone.replace(/\s/g,""))}">📞 ${esc(c.phone)}</a>`:""}</div>`:"<p style='margin:0'>No customer</p>"}
     ${where?`<p style="margin:10px 0 0">${esc(where)} <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(where)}" target="_blank" rel="noopener">Map</a></p>`:""}
@@ -1028,6 +1032,7 @@ function renderJP(){
    <section class="jc"><h3>Notes<span class="sp"></span><button class="btn ghost sm" id="jpNotes">Edit</button></h3>
     <p style="margin:0;white-space:pre-wrap">${esc(j.notes||"—")}</p>
    </section>
+   </div>
    <p class="err" id="verr"></p>
    ${j.archived?`<div class="acts"><button class="btn ghost" id="vUnarc">Move to open</button></div>`:""}
    <p class="sub" style="margin-top:14px">Created ${esc(fmtDate(j.created))}</p>
