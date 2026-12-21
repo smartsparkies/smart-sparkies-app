@@ -709,7 +709,8 @@ function renderPanel(){
   const q=(P.querySelector("#dpq")&&P.querySelector("#dpq").value||"").trim().toLowerCase();
   const pool=jobs.filter(j=>!j.archived&&(j.status==="booked"||j.status==="progress")&&jobMatches(j,q));
   const grp=(k,l)=>{const g=pool.filter(j=>j.status===k).sort((a,b)=>(b.n||0)-(a.n||0));
-    return `<h3>${l} <span>${g.length}</span></h3>${g.map(j=>{const n=visitsOf(j).length;return `<div class="pj" data-j="${esc(j.id)}" style="--c:${S[j.status].c}" title="Drag onto the diary to book"><span class="no">${esc(j.no)}</span><b>${esc(j.title||"Untitled job")}</b><span class="m">${esc([custName(j.cust),n?n+" booked":""].filter(Boolean).join(" · "))}</span></div>`}).join("")||`<p class="pe">None</p>`}`};
+    return `<h3>${l} <span>${g.length}</span></h3>${g.map(j=>{const n=visitsOf(j).length;const so=siteOf(j),cu=custs.find(c=>c.id===j.cust);const addr=(so&&so.addr)||j.site||(cu&&cu.addr)||"";const line1=addr.split(",")[0].trim();
+    return `<div class="pj" data-j="${esc(j.id)}" style="--c:${S[j.status].c}" title="Drag onto the diary to book"><b>${esc(j.no)} - ${esc(j.title||"Untitled job")}</b>${line1?`<span class="m">${esc(line1)}</span>`:""}<span class="m">${esc(cu?cu.name:"No client")}</span></div>`}).join("")||`<p class="pe">None</p>`}`};
   if(!P.querySelector("#dpq")){P.innerHTML=`<div class="dph"><b>Jobs to book</b><small>Drag a job onto the diary</small><input id="dpq" type="search" placeholder="Search" aria-label="Search jobs to book"></div><div class="dpl" id="dpl"></div>`;
     P.querySelector("#dpq").addEventListener("input",renderPanel)}
   P.querySelector("#dpl").innerHTML=grp("booked","Pending")+grp("progress","In progress");
