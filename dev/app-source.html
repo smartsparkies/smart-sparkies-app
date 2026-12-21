@@ -323,6 +323,11 @@ const JF=[
  {k:"invoiced",l:"Invoiced",c:"#e0a100"},
  {k:"archived",l:"Archived",c:"var(--mute)",t:j=>j.archived||j.status==="paid"}
 ];
+/* Pending = no booking yet; In progress = has at least one booking */
+function autoStatus(status,visits){const has=visits&&visits.length>0;
+  if(has&&["enquiry","quoted","booked"].includes(status))return "progress";
+  if(!has&&status==="progress")return "booked";
+  return status}
 const jfTest=f=>{const x=JF.find(y=>y.k===f);return x&&x.t?x.t:(j=>!j.archived&&j.status===f)};
 function renderRail(){
   $("rail").innerHTML=JF.map(f=>`<button class="st" style="--c:${f.c}" data-f="${f.k}" aria-pressed="${filter===f.k}"><div class="bar"></div><span class="n">${jobs.filter(jfTest(f.k)).length}</span><span class="l">${f.l}</span></button>`).join("");
@@ -444,8 +449,8 @@ function renderHome(){
   $("home").innerHTML=`<div class="dash">
     ${tile("jobs","enquiry",S.enquiry.c,e.length,"Enquiries","to reply to")}
     ${tile("quotes","",S.quoted.c,q.length,"Quotes out",q.length?money(sum(q))+" ex VAT":"")}
-    ${tile("jobs","booked",S.booked.c,b.length,"Pending",nodate?nodate+" without a date":"")}
-    ${tile("jobs","progress",S.progress.c,pr.length,"In progress","")}
+    ${tile("jobs","booked",S.booked.c,b.length,"Pending","not booked yet")}
+    ${tile("jobs","progress",S.progress.c,pr.length,"In progress","booked")}
     ${tile("jobs","done",S.done.c,d.length,"Completed, to invoice",d.length?money(sum(d))+" ex VAT":"")}
     ${tile("inv","",S.invoiced.c,iv.length,"Awaiting payment",iv.length?money(sum(iv))+" ex VAT":"")}
     ${tile("diary","","var(--ink)",week,"Visits next 7 days","")}
@@ -528,7 +533,7 @@ function jobForm(j,preset){
       else if(siteId==="__keep"){siteId="";siteTxt=j.site}
       else if(siteId){const so=sites.find(x=>x.id===siteId);siteTxt=so?siteLabel(so):""}
       const id=isNew?"j"+rid():j.id;const num=isNew?nextNo():{n:j.n,no:j.no};
-      const doc={...j,n:num.n,no:num.no,title:$("fTitle").value.trim(),cust,siteId,site:siteTxt,status:$("fStatus").value,...(()=>{const vs=[...$("vRows").querySelectorAll(".vr")].map(r=>({date:r.querySelector(".vd").value,start:r.querySelector(".vs").value,end:r.querySelector(".ve").value})).filter(x=>x.date).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));const nv=nextVisit(vs);return {visits:vs,date:nv?nv.date:"",time:nv?nv.start:""}})(),value:v,notes:$("fNotes").value.trim(),created:j.created||today(),updated:new Date().toISOString()};delete doc.id;
+      const doc={...j,n:num.n,no:num.no,title:$("fTitle").value.trim(),cust,siteId,site:siteTxt,status:$("fStatus").value,...(()=>{const vs=[...$("vRows").querySelectorAll(".vr")].map(r=>({date:r.querySelector(".vd").value,start:r.querySelector(".vs").value,end:r.querySelector(".ve").value})).filter(x=>x.date).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));const nv=nextVisit(vs);return {visits:vs,date:nv?nv.date:"",time:nv?nv.start:""}})(),value:v,notes:$("fNotes").value.trim(),created:j.created||today(),updated:new Date().toISOString()};delete doc.id;doc.status=autoStatus(doc.status,doc.visits);
       await db.doc("jobs/"+id).set(doc);close();if(isNew)jobView(id);
     }catch(err){$("ferr").textContent="Couldn't save: "+(err&&err.message||"try again")}
   });
@@ -613,7 +618,7 @@ function bookForm(j){
   $("bf").addEventListener("submit",async e=>{e.preventDefault();
     const nv=[...$("vRows").querySelectorAll(".vr")].map(r=>({date:r.querySelector(".vd").value,start:r.querySelector(".vs").value,end:r.querySelector(".ve").value})).filter(x=>x.date).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
     const n=nextVisit(nv);const patch={visits:nv,date:n?n.date:"",time:n?n.start:""};
-    if(nv.length&&(j.status==="enquiry"||j.status==="quoted"))patch.status="booked";
+    patch.status=autoStatus(j.status,nv);
     try{await saveJob(j,patch);close()}catch(err){$("berr").textContent="Couldn't save: "+(err&&err.message||"try again")}});
 }
 function costForm(j){
