@@ -622,6 +622,37 @@ function slot(j,v){const s=S[j.status]||ST[0];const c=custs.find(x=>x.id===j.cus
 function fitWeek(){const g=document.querySelector("#days .wgrid");if(!g||$("vDiary").hidden||$("days").hidden)return;
   const top=g.getBoundingClientRect().top+window.scrollY;g.style.minHeight=Math.max(320,window.innerHeight-top-24)+"px"}
 addEventListener("resize",()=>fitWeek());
+function bookDay(d){
+  const pool=jobs.filter(j=>!j.archived&&(j.status==="booked"||j.status==="progress"));
+  const draw=()=>{const q=($("bdq")&&$("bdq").value||"").trim().toLowerCase();
+    const list=pool.filter(j=>jobMatches(j,q)).sort((a,b)=>(a.status==="booked"?0:1)-(b.status==="booked"?0:1)||(b.n||0)-(a.n||0));
+    const grp=(k,l)=>{const g=list.filter(j=>j.status===k);return g.length?`<h3 style="margin:14px 0 6px;font-size:14px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em">${l} (${g.length})</h3><div class="list" style="grid-template-columns:minmax(0,1fr)">${g.map(j=>{const n=visitsOf(j).length;const s=S[j.status];
+      return `<button class="card" data-bj="${esc(j.id)}"><span class="no">${esc(j.no)}</span><h3>${esc(j.title||"Untitled job")}</h3><span class="chip" style="--c:${s.c}">${s.l}</span><span class="meta">${[esc(custName(j.cust)),siteText(j)?esc(siteText(j)):"",n?n+" booking"+(n===1?"":"s")+" already":""].filter(Boolean).join(" · ")}</span></button>`}).join("")}</div>`:""};
+    $("bdList").innerHTML=(grp("booked","Pending")+grp("progress","In progress"))||`<div class="empty">${q?"No pending or in-progress jobs match.":"No pending or in-progress jobs."}</div>`};
+  open(`<div class="shead sticky-top"><div><p class="sub" style="margin:0">Book a job on</p><h2>${esc(fmtDate(d))}</h2></div><button class="btn sm" id="bdNew">+ New job</button></div>
+   <div class="tools" style="margin:0"><input id="bdq" type="search" placeholder="Search pending and in-progress jobs" aria-label="Search jobs"></div>
+   <div id="bdList"></div>
+   <div class="acts sticky-bot"><span class="sp"></span><button class="btn ghost" id="bdClose">Cancel</button></div>`);
+  draw();
+  $("bdq").addEventListener("input",draw);
+  $("bdClose").addEventListener("click",close);
+  $("bdNew").addEventListener("click",()=>jobForm(null,{date:d,status:"booked"}));
+  $("bdList").addEventListener("click",e=>{const b=e.target.closest("[data-bj]");if(!b)return;const j=jobs.find(x=>x.id===b.dataset.bj);j&&addVisit(j,d)});
+}
+function addVisit(j,d){
+  const vs=visitsOf(j);
+  open(`<h2>Book ${esc(j.no)}</h2><p class="sub">${esc(j.title||"")} · ${esc(custName(j.cust))}</p><form class="f" id="avf">
+   <div class="two"><label>Date<input type="date" id="avD" value="${esc(d)}" required></label><span></span></div>
+   <div class="two"><label>Start<input type="time" id="avS"></label><label>End (optional)<input type="time" id="avE"></label></div>
+   ${vs.length?`<p class="sub" style="margin:0">Already booked: ${vs.map(v=>esc(fmtDate(v.date))+(v.start?" "+esc(vTime(v)):"")).join(", ")}</p>`:""}
+   <p class="err" id="averr"></p>
+   <div class="acts"><button type="button" class="btn ghost" id="avBack">← Back</button><span class="sp"></span><button class="btn" type="submit">Save booking</button></div></form>`);
+  $("avBack").addEventListener("click",()=>bookDay(d));
+  $("avf").addEventListener("submit",async e=>{e.preventDefault();
+    const nv=[...vs,{date:$("avD").value,start:$("avS").value,end:$("avE").value}].filter(x=>x.date).sort((a,b)=>(a.date+(a.start||"")).localeCompare(b.date+(b.start||"")));
+    const n=nextVisit(nv);
+    try{await saveJob(j,{visits:nv,date:n?n.date:"",time:n?n.start:"",status:autoStatus(j.status,nv)});close()}catch(err){$("averr").textContent="Couldn't save: "+(err&&err.message||"try again")}});
+}
 function cslot(j,v){const s=S[j.status]||ST[0];const c=custs.find(x=>x.id===j.cust);const o=others(j);
   return `<button class="cslot" style="--c:${s.c}" data-j="${esc(j.id)}"><span class="t">${esc(v&&v.start?vTime(v):"Any time")}</span><b>${esc(j.title||"Untitled job")}</b><span class="m">${esc([c&&c.name,(siteOf(j)&&siteOf(j).addr)||j.site||(c&&c.addr)].filter(Boolean).join(" · "))}</span>${o.length?`<span class="m">👷 ${esc(o.join(", "))}</span>`:""}</button>`}
 let dmode="week",mon=new Date(new Date().getFullYear(),new Date().getMonth(),1);
@@ -1112,7 +1143,7 @@ $("dWeek").addEventListener("click",()=>{dmode="week";renderDiary()});
 $("dMonth").addEventListener("click",()=>{dmode="month";mon=new Date(wk.getFullYear(),wk.getMonth(),1);renderDiary()});
 $("month").addEventListener("click",e=>{const c=e.target.closest("[data-m]");if(!c)return;const [y,mo,d]=c.dataset.m.split("-").map(Number);wk=monday(new Date(y,mo-1,d));dmode="week";renderDiary()});
 $("vDiary").addEventListener("click",e=>{const j=e.target.closest("[data-j]");if(j){jobView(j.dataset.j);return}
-  const a=e.target.closest("[data-d]");if(a){jobForm(null,{date:a.dataset.d,status:"booked"})}});
+  const a=e.target.closest("[data-d]");if(a){bookDay(a.dataset.d)}});
 $("addBtn").addEventListener("click",()=>{const a=(VIEWS[view]||{}).add;a==="emp"?empForm():a==="cust"?custForm():a==="enquiry"||a==="quoted"?jobForm(null,{status:a}):jobForm()});
 $("rail").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(b){filter=b.dataset.f;renderJobs()}});
 $("q").addEventListener("input",renderJobs);
