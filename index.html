@@ -661,8 +661,7 @@ function renderSites(){
   $("scount").textContent=rows.length+(rows.length===1?" site":" sites");
   if(!sites.length){$("siteList").innerHTML=`<div class="empty"><b>No sites yet</b>Add sites from a customer's page.</div>`;return}
   if(!rows.length){$("siteList").innerHTML=`<div class="empty"><b>Nothing here</b>No sites match your search.</div>`;return}
-  $("siteList").innerHTML=rows.slice(0,300).map(r=>{const n=jobs.filter(j=>j.siteId===r.x.id).length;
-    return `<button class="ccard" data-c="${esc(r.x.cust)}"><h3>${esc(siteLabel(r.x)||"Site")}</h3><p>${esc(r.c?r.c.name:"No customer")}</p><p>${n} job${n===1?"":"s"}${r.x.notes?" · "+esc(r.x.notes):""}</p></button>`}).join("")+(rows.length>300?`<p class="note">Showing the first 300. Search to narrow down.</p>`:"");
+  $("siteList").innerHTML=rows.slice(0,300).map(r=>`<button class="ccard" data-s="${esc(r.x.id)}"><h3>${esc(siteLabel(r.x)||"Site")}</h3><p>${esc(r.c?r.c.name:"No customer")}</p></button>`).join("")+(rows.length>300?`<p class="note">Showing the first 300. Search to narrow down.</p>`:"");
 }
 function renderHome(){
   if(!loaded.j){$("home").innerHTML=`<div class="empty">Loading…</div>`;return}
@@ -1008,7 +1007,26 @@ function custSites(id){
    <div class="acts sticky-bot"><button class="btn ghost" id="cBack">← Back to ${esc(c.name)}</button></div>`);
   $("cBack").addEventListener("click",()=>custView(id));
   $("cAddSite").addEventListener("click",()=>siteForm(null,id));
-  $("sheet").querySelectorAll("[data-site]").forEach(b=>b.addEventListener("click",()=>siteForm(sites.find(x=>x.id===b.dataset.site),id)));
+  $("sheet").querySelectorAll("[data-site]").forEach(b=>b.addEventListener("click",()=>siteView(b.dataset.site,"cust")));
+}
+function siteView(id,from){
+  const x=sites.find(s=>s.id===id);if(!x)return;
+  const c=custs.find(k=>k.id===x.cust);
+  const sj=jobs.filter(j=>j.siteId===id).sort((a,b)=>(b.date||b.created||"").localeCompare(a.date||a.created||"")||(b.n||0)-(a.n||0));
+  const addr=x.addr||"";
+  open(`<div class="shead sticky-top"><div><p class="sub" style="margin:0">Site</p><h2>${esc(x.name||addr||"Site")}</h2></div></div>
+   <dl class="dl">${x.name&&addr?`<dt>Address</dt><dd>${esc(addr)} <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addr)}" target="_blank" rel="noopener">Map</a></dd>`:addr?`<dt>Map</dt><dd><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addr)}" target="_blank" rel="noopener">Open in Maps</a></dd>`:""}
+    ${x.notes?`<dt>Access</dt><dd style="white-space:pre-wrap">${esc(x.notes)}</dd>`:""}</dl>
+   <h3 style="margin:14px 0 8px">Client</h3>
+   ${c?`<button class="ccard" id="svCust"><h3>${esc(c.name)}</h3><p>${esc([c.phone,c.addr].filter(Boolean).join(" · "))}</p></button>`:`<p class="sub">No client linked.</p>`}
+   <h3 style="margin:18px 0 8px">Job history at this site (${sj.length})</h3>
+   <div class="list" style="grid-template-columns:minmax(0,1fr)">${sj.map(j=>{const s=S[j.status]||ST[0];const nv=nextVisit(visitsOf(j));return `<button class="card" data-j="${esc(j.id)}"><span class="no">${esc(j.no)}</span><h3>${esc(j.title||"Untitled job")}</h3><span class="chip" style="--c:${s.c}">${s.l}</span><span class="meta">${[nv?esc(fmtDate(nv.date)):j.created?"created "+esc(fmtDate(j.created)):"",j.value&&!isWorker()?`<span class="val">${esc(money(j.value))}</span>`:""].filter(Boolean).join(" · ")}</span></button>`}).join("")||`<div class="empty">No jobs at this site yet.</div>`}</div>
+   <div class="acts sticky-bot">${from==="cust"&&c?`<button class="btn ghost" id="svBack">← Sites</button>`:""}${isWorker()?"":`<button class="btn" id="svEdit">Edit site</button>`}<span class="sp"></span><button class="btn ghost" id="svClose">Close</button></div>`);
+  $("svClose").addEventListener("click",close);
+  const bk=$("svBack");bk&&bk.addEventListener("click",()=>custSites(x.cust));
+  const ed=$("svEdit");ed&&ed.addEventListener("click",()=>siteForm(x,x.cust));
+  const cb=$("svCust");cb&&cb.addEventListener("click",()=>custView(c.id));
+  $("sheet").querySelectorAll("[data-j]").forEach(b=>b.addEventListener("click",()=>jobView(b.dataset.j)));
 }
 function custJobs(id){
   const c=custs.find(x=>x.id===id);if(!c)return;
@@ -1030,14 +1048,14 @@ function siteForm(x,cid){
    <label>Site contact / access notes<textarea id="sNotes">${esc(x.notes)}</textarea></label>
    <p class="err" id="serr"></p>
    <div class="acts">${isNew?"":`<button type="button" class="btn warn" id="sDel">Delete</button>`}<span class="sp"></span><button type="button" class="btn ghost" id="sBack">Back</button><button class="btn" type="submit">Save site</button></div></form>`);
-  $("sBack").addEventListener("click",()=>custSites(cid));
+  $("sBack").addEventListener("click",()=>isNew?custSites(cid):siteView(x.id));
   const d=$("sDel");d&&d.addEventListener("click",()=>{if(used){$("serr").textContent=`${used} job${used===1?" uses":"s use"} this site. Change those first.`;return}
     confirmBox("Delete this site?","Are you sure? This removes the site for good.",async()=>{await db.doc("sites/"+x.id).delete();setTimeout(()=>custSites(cid),0)},()=>siteForm(x,cid),"Yes, delete site")});
   $("sf").addEventListener("submit",async e=>{e.preventDefault();
     const id=isNew?"s"+rid():x.id;
     const sd={cust:cid,name:$("sName").value.trim(),addr:$("sAddr").value.trim(),notes:$("sNotes").value.trim(),created:x.created||today()};
     if(x.simproId)sd.simproId=x.simproId;
-    try{await db.doc("sites/"+id).set(sd);custView(cid)}catch(err){$("serr").textContent="Couldn't save: "+(err&&err.message||"try again")}});
+    try{await db.doc("sites/"+id).set(sd);siteView(id)}catch(err){$("serr").textContent="Couldn't save: "+(err&&err.message||"try again")}});
 }
 function confirmBox(title,text,fn,onCancel,yes){
   open(`<h2>${esc(title)}</h2><p>${esc(text)}</p><p class="err" id="xerr"></p><div class="acts"><button class="btn ghost" id="xNo">Cancel</button><span class="sp"></span><button class="btn warn" id="xYes">${esc(yes||"Delete")}</button></div>`);
@@ -1053,7 +1071,7 @@ $("home").addEventListener("click",e=>{const t=e.target.closest("[data-go]");if(
 $("sq").addEventListener("input",renderSites);
 $("eq").addEventListener("input",renderEmps);
 $("empList").addEventListener("click",e=>{const b=e.target.closest("[data-e]");b&&empView(b.dataset.e)});
-$("siteList").addEventListener("click",e=>{const b=e.target.closest("[data-c]");b&&custView(b.dataset.c)});
+$("siteList").addEventListener("click",e=>{const b=e.target.closest("[data-s]");b&&siteView(b.dataset.s)});
 $("wPrev").addEventListener("click",()=>{if(dmode==="month")mon=new Date(mon.getFullYear(),mon.getMonth()-1,1);else wk.setDate(wk.getDate()-7);renderDiary()});
 $("wNext").addEventListener("click",()=>{if(dmode==="month")mon=new Date(mon.getFullYear(),mon.getMonth()+1,1);else wk.setDate(wk.getDate()+7);renderDiary()});
 $("wToday").addEventListener("click",()=>{const n=new Date();wk=monday(n);mon=new Date(n.getFullYear(),n.getMonth(),1);renderDiary()});
