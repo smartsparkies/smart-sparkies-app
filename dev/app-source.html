@@ -219,6 +219,7 @@ body{padding-left:232px}
 .owe .on{font-size:30px;font-weight:800;line-height:1.1}
 .owe .om{font-size:20px;font-weight:800}
 .owe .os{grid-column:2;color:var(--mute);font-size:14px}
+.chk[hidden]{display:none!important}
 .chk{display:flex!important;grid-template-columns:none!important;align-items:flex-start;gap:10px!important;font-weight:600}
 .chk input{width:22px!important;height:22px;min-height:0!important;flex:none;margin-top:1px}
 .chk small{font-weight:400;color:var(--mute)}
@@ -301,6 +302,8 @@ let db=null,jobs=[],custs=[],sites=[],emps=[],view=(()=>{try{return localStorage
 function msg(t){$("msg").innerHTML=t?`<div class="msg">${esc(t)}</div>`:""}
 const isWorker=()=>typeof Store!=="undefined"&&Store.me&&Store.me.role==="worker";
 const KIND={employee:"Employee",apprentice:"Apprentice",subcontractor:"Subcontractor"};
+const OWNER="e_owner";
+const other=id=>id&&id!==OWNER&&empName(id);
 function empName(id){const e=emps.find(x=>x.id===id);return e?e.name:""}
 function custName(id){return custs.find(c=>c.id===id)?.name||""}
 function siteOf(j){return j.siteId?sites.find(x=>x.id===j.siteId):null}
@@ -335,7 +338,7 @@ function renderJobs(){
   if(!list.length){$("jobs").innerHTML=`<div class="empty"><b>Nothing here</b>No jobs match this filter or search.</div>`;return}
   $("jobs").innerHTML=list.map(j=>{const s=S[j.status]||ST[0];return `<button class="card" data-j="${esc(j.id)}">
     <span class="no">${esc(j.no)}</span><h3>${esc(j.title||"Untitled job")}</h3><span class="chip" style="--c:${s.c}">${s.l}</span>
-    <span class="meta">${esc(custName(j.cust)||"No customer")}${siteText(j)?" · "+esc(siteText(j)):""}${(()=>{const vs=visitsOf(j),nv=nextVisit(vs);return nv?" · "+esc(fmtDate(nv.date))+(nv.start?" "+esc(nv.start):"")+(vs.length>1?` (${vs.length} visits)`:""):""})()}${j.employeeId&&empName(j.employeeId)?" · 👷 "+esc(empName(j.employeeId)):""}${j.value&&!isWorker()?` · <span class="val">${esc(money(j.value))}</span>`:""}</span></button>`}).join("");
+    <span class="meta">${esc(custName(j.cust)||"No customer")}${siteText(j)?" · "+esc(siteText(j)):""}${(()=>{const vs=visitsOf(j),nv=nextVisit(vs);return nv?" · "+esc(fmtDate(nv.date))+(nv.start?" "+esc(nv.start):"")+(vs.length>1?` (${vs.length} visits)`:""):""})()}${other(j.employeeId)?" · 👷 "+esc(empName(j.employeeId)):""}${j.value&&!isWorker()?` · <span class="val">${esc(money(j.value))}</span>`:""}</span></button>`}).join("");
 }
 function renderCusts(){
   const q=$("cq").value.trim().toLowerCase();
@@ -350,7 +353,7 @@ const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+Stri
 const monday=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
 let wk=monday(new Date());
 function slot(j,v){const s=S[j.status]||ST[0];const c=custs.find(x=>x.id===j.cust);
-  return `<button class="slot" style="--c:${s.c}" data-j="${esc(j.id)}"><span class="t">${esc(v?vTime(v):(j.time||"—"))}</span><span><h3>${esc(j.title||"Untitled job")}</h3><p>${esc([c&&c.name,siteText(j)||(c&&c.addr),s.l,j.employeeId&&empName(j.employeeId)?"👷 "+empName(j.employeeId):""].filter(Boolean).join(" · "))}</p></span></button>`}
+  return `<button class="slot" style="--c:${s.c}" data-j="${esc(j.id)}"><span class="t">${esc(v?vTime(v):(j.time||"—"))}</span><span><h3>${esc(j.title||"Untitled job")}</h3><p>${esc([c&&c.name,siteText(j)||(c&&c.addr),s.l,other(j.employeeId)?"👷 "+empName(j.employeeId):""].filter(Boolean).join(" · "))}</p></span></button>`}
 let dmode="week",mon=new Date(new Date().getFullYear(),new Date().getMonth(),1);
 function onDay(k){const r=[];for(const j of jobs){for(const v of visitsOf(j))if(v.date===k)r.push({j,v})}return r.sort((a,b)=>(a.v.start||"99").localeCompare(b.v.start||"99"))}
 function renderMonth(){
@@ -472,7 +475,7 @@ document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(!$("ov").h
 function nextNo(){const m=jobs.reduce((a,j)=>Math.max(a,j.n||0),0)+1;return {n:m,no:"J-"+String(m).padStart(4,"0")}}
 
 function jobForm(j,preset){
-  const isNew=!j;j=j||Object.assign({status:"enquiry",date:"",time:"",cust:"",title:"",site:"",value:"",notes:""},preset||{});
+  const isNew=!j;j=j||Object.assign({status:"enquiry",date:"",time:"",cust:"",title:"",site:"",value:"",notes:"",employeeId:emps.some(e=>e.id===OWNER)?OWNER:""},preset||{});
   const opts=custs.slice().sort((a,b)=>(a.name||"").localeCompare(b.name||"")).map(c=>`<option value="${esc(c.id)}"${c.id===j.cust?" selected":""}>${esc(c.name)}</option>`).join("");
   open(`<h2>${isNew?(j.status==="enquiry"&&view==="enq"?"New enquiry":j.status==="quoted"&&view==="quotes"?"New quote":"New job"):"Edit "+esc(j.no)}</h2><form class="f" id="jf">
    <label>What's the job?<input id="fTitle" required value="${esc(j.title)}" placeholder="e.g. Consumer unit change"></label>
@@ -558,8 +561,8 @@ function renderJP(){
     ${vs.length?`<ul class="vis">${vs.map(v=>`<li class="${v.date<t?"past":""}"><span>${esc(fmtDate(v.date))}</span><b>${esc(v.start?vTime(v):"Any time")}</b></li>`).join("")}</ul>`:`<p style="margin:0;color:var(--mute)">Not booked yet.</p>`}
    </section>
    <section class="jc"><h3>Assigned to<span class="sp"></span>${isWorker()?"":`<button class="btn sm" id="jpAssign">${j.employeeId?"Change":"Assign"}</button>`}</h3>
-    ${(()=>{const e=emps.find(x=>x.id===j.employeeId);if(!j.employeeId)return `<p style="margin:0;color:var(--mute)">Not assigned. You're doing it.</p>`;if(!e)return `<p style="margin:0">${isWorker()?"You":"Someone no longer on your team"}</p>`;
-      return `<div class="row" style="justify-content:space-between"><span><b>${esc(e.name)}</b> <span style="color:var(--mute)">${esc(KIND[e.kind]||"")}</span></span>${e.phone?`<a class="btn ghost sm" href="tel:${esc(e.phone.replace(/\s/g,""))}">📞 ${esc(e.phone)}</a>`:""}</div>`})()}
+    ${(()=>{const e=emps.find(x=>x.id===j.employeeId);if(!j.employeeId)return `<p style="margin:0;color:var(--mute)">Not assigned.</p>`;if(!e)return `<p style="margin:0">${isWorker()?"You":"Someone no longer on your team"}</p>`;
+      return `<div class="row" style="justify-content:space-between"><span><b>${esc(e.name)}</b> <span style="color:var(--mute)">${e.id===OWNER?"(you)":esc(KIND[e.kind]||"")}</span></span>${e.phone&&e.id!==OWNER?`<a class="btn ghost sm" href="tel:${esc(e.phone.replace(/\s/g,""))}">📞 ${esc(e.phone)}</a>`:""}</div>`})()}
    </section>
    ${isWorker()?"":`<section class="jc"><h3>Price<span class="sp"></span><button class="btn sm" id="jpCost">${ex==null?"Add price":"Change price"}</button></h3>
     ${ex==null?`<p style="margin:0;color:var(--mute)">No price yet.</p>`:`<div class="money"><span>Price ex VAT</span><span>${esc(money(ex))}</span><span>VAT 20%</span><span>${esc(money(vat))}</span><span class="tot">Total</span><span class="tot">${esc(money(ex+vat))}</span></div>`}
@@ -633,10 +636,9 @@ function notesForm(j){
 }
 
 function assignPicker(j){
-  const list=emps.filter(e=>e.active!==false||e.id===j.employeeId).sort((a,b)=>a.name.localeCompare(b.name));
+  const list=emps.filter(e=>e.active!==false||e.id===j.employeeId).sort((a,b)=>(b.id===OWNER)-(a.id===OWNER)||a.name.localeCompare(b.name));
   open(`<h2>Assign ${esc(j.no)}</h2><div class="stlist">
-    <button data-e="" aria-pressed="${!j.employeeId}" style="--c:var(--ink)"><i></i>Nobody, I'm doing it</button>
-    ${list.map(e=>`<button data-e="${esc(e.id)}" aria-pressed="${e.id===j.employeeId}" style="--c:${e.kind==="subcontractor"?"#7c4dff":"#1f4fd8"}"><i></i>${esc(e.name)} <small style="color:var(--mute);font-weight:500">${esc(KIND[e.kind]||"")}${e.costRate?" · "+esc(money(e.costRate))+"/hr":""}</small></button>`).join("")}
+    ${list.map(e=>`<button data-e="${esc(e.id)}" aria-pressed="${e.id===j.employeeId}" style="--c:${e.kind==="subcontractor"?"#7c4dff":"#1f4fd8"}"><i></i>${esc(e.name)}${e.id===OWNER?" (you)":""} <small style="color:var(--mute);font-weight:500">${esc(e.id===OWNER?"":KIND[e.kind]||"")}${e.costRate?" · "+esc(money(e.costRate))+"/hr":""}</small></button>`).join("")}
    </div>${list.length?"":`<p class="sub" style="margin-top:12px">No employees yet. Add them from Employees in the menu.</p>`}
    <p class="err" id="aerr"></p><div class="acts"><span class="sp"></span><button class="btn ghost" id="aCancel">Cancel</button></div>`);
   $("aCancel").addEventListener("click",close);
@@ -650,27 +652,27 @@ function loginState(e){
 function renderEmps(){
   const q=$("eq").value.trim().toLowerCase();
   const list=emps.filter(e=>!q||[e.name,e.phone,e.email,KIND[e.kind]].join(" ").toLowerCase().includes(q))
-    .sort((a,b)=>(b.active!==false)-(a.active!==false)||a.name.localeCompare(b.name));
+    .sort((a,b)=>(b.active!==false)-(a.active!==false)||(+a.number||999)-(+b.number||999)||a.name.localeCompare(b.name));
   $("ecount").textContent=list.length+(list.length===1?" person":" people");
   if(!emps.length){$("empList").innerHTML=`<div class="empty"><b>No employees yet</b>Add employees, apprentices and subcontractors with “+ New employee”.</div>`;return}
   if(!list.length){$("empList").innerHTML=`<div class="empty"><b>Nothing here</b>No one matches your search.</div>`;return}
   $("empList").innerHTML=list.map(e=>{const ls=loginState(e);const n=jobs.filter(j=>j.employeeId===e.id&&!j.archived&&j.status!=="paid").length;
-    return `<button class="ccard" data-e="${esc(e.id)}"${e.active===false?' style="opacity:.6"':""}><h3>${esc(e.name)} <span class="chip" style="--c:${e.kind==="subcontractor"?"#7c4dff":"#1f4fd8"};font-size:12px">${esc(KIND[e.kind]||"")}</span></h3>
+    return `<button class="ccard" data-e="${esc(e.id)}"${e.active===false?' style="opacity:.6"':""}><h3>${e.number?`<span class="no" style="margin-right:6px">No. ${esc(e.number)}</span>`:""}${esc(e.name)} <span class="chip" style="--c:${e.id===OWNER?"#ffcf1a":e.kind==="subcontractor"?"#7c4dff":"#1f4fd8"};font-size:12px">${e.id===OWNER?"You · owner":esc(KIND[e.kind]||"")}</span></h3>
       <p>${[e.costRate?`<b style="color:var(--ink)">${esc(money(e.costRate))}/hr</b> cost`:"No rate set",e.chargeRate?`${esc(money(e.chargeRate))}/hr charged`:"",e.phone?esc(e.phone):""].filter(Boolean).join(" · ")}</p>
-      <p>${n} open job${n===1?"":"s"} · <span style="color:${ls.c}">● ${ls.t}</span>${e.active===false?" · inactive":""}</p></button>`}).join("");
+      <p>${n} open job${n===1?"":"s"}${e.id===OWNER?" · your owner login":` · <span style="color:${ls.c}">● ${ls.t}</span>`}${e.active===false?" · inactive":""}</p></button>`}).join("");
 }
 function empView(id){
   const e=emps.find(x=>x.id===id);if(!e)return;
   const ej=jobs.filter(j=>j.employeeId===id&&!j.archived).sort((a,b)=>(b.n||0)-(a.n||0));
   const openJ=ej.filter(j=>j.status!=="paid");
   const ls=loginState(e);const cr=+e.costRate,ch=+e.chargeRate;
-  open(`<div class="shead sticky-top"><div><h2>${esc(e.name)}</h2><p class="sub" style="margin:-6px 0 0">${esc(KIND[e.kind]||"")}${e.active===false?" · inactive":""}</p></div><button class="btn warn sm" id="eDel">Delete</button></div>
+  open(`<div class="shead sticky-top"><div><h2>${esc(e.name)}</h2><p class="sub" style="margin:-6px 0 0">${e.number?"Employee no. "+esc(e.number)+" · ":""}${esc(e.id===OWNER?"Owner":KIND[e.kind]||"")}${e.active===false?" · inactive":""}</p></div>${e.id===OWNER?"":`<button class="btn warn sm" id="eDel">Delete</button>`}</div>
    <p class="err" id="everr" style="margin:0 0 8px;min-height:0"></p>
    <div class="owe" style="border-left-color:${e.kind==="subcontractor"?"#7c4dff":"#1f4fd8"}"><span class="ol">Cost per hour</span><span class="on" style="grid-column:1/3">${e.costRate?esc(money(cr)):"Not set"}</span>
      ${e.chargeRate?`<span class="os" style="grid-column:1/3">You charge ${esc(money(ch))}/hr${e.costRate?` · ${esc(money(ch-cr))}/hr margin`:""}</span>`:""}</div>
    <dl class="dl" style="margin-top:16px">${e.phone?`<dt>Phone</dt><dd><a href="tel:${esc(e.phone.replace(/\s/g,""))}">${esc(e.phone)}</a></dd>`:""}
     ${e.email?`<dt>Email</dt><dd><a href="mailto:${esc(e.email)}">${esc(e.email)}</a></dd>`:""}
-    <dt>App login</dt><dd><span style="color:${ls.c}">● ${ls.t}</span>${e.canLogin&&!e.userId?`<br><small>Ask them to open <b>app.smartsparkies.co.uk</b>, enter <b>${esc(e.email)}</b>, choose a password and tap Create account. They'll then be able to sign in and see only their own jobs.</small>`:""}</dd>
+    <dt>App login</dt><dd>${e.id===OWNER?"Your owner login: you see everything":`<span style="color:${ls.c}">● ${ls.t}</span>`}${e.canLogin&&!e.userId?`<br><small>Ask them to open <b>app.smartsparkies.co.uk</b>, enter <b>${esc(e.email)}</b>, choose a password and tap Create account. They'll then be able to sign in and see only their own jobs.</small>`:""}</dd>
     ${e.notes?`<dt>Notes</dt><dd style="white-space:pre-wrap">${esc(e.notes)}</dd>`:""}</dl>
    <h3 style="margin:16px 0 8px">Open jobs (${openJ.length})</h3>
    <div class="list" style="grid-template-columns:minmax(0,1fr)">${openJ.map(j=>{const s=S[j.status]||ST[0];return `<button class="card" data-j="${esc(j.id)}"><span class="no">${esc(j.no)}</span><h3>${esc(j.title||"Untitled job")}</h3><span class="chip" style="--c:${s.c}">${s.l}</span><span class="meta">${esc(custName(j.cust))}</span></button>`}).join("")||`<div class="empty">No open jobs assigned.</div>`}</div>
@@ -678,7 +680,7 @@ function empView(id){
   $("eClose").addEventListener("click",close);
   $("eEdit").addEventListener("click",()=>empForm(e));
   $("sheet").querySelectorAll("[data-j]").forEach(b=>b.addEventListener("click",()=>jobView(b.dataset.j)));
-  $("eDel").addEventListener("click",()=>confirmBox(`Delete ${e.name}?`,`Are you sure? This permanently removes ${e.name}${e.canLogin?" and their app login access":""}.${ej.length?` Their ${ej.length} job${ej.length===1?"":"s"} will become unassigned.`:""} It can't be undone. To keep their history, edit them and untick Active instead.`,
+  const ed=$("eDel");ed&&ed.addEventListener("click",()=>confirmBox(`Delete ${e.name}?`,`Are you sure? This permanently removes ${e.name}${e.canLogin?" and their app login access":""}.${ej.length?` Their ${ej.length} job${ej.length===1?"":"s"} will become unassigned.`:""} It can't be undone. To keep their history, edit them and untick Active instead.`,
     async()=>{for(const j of ej)await saveJob(j,{employeeId:""});await db.doc("employees/"+e.id).delete()},()=>empView(e.id),"Yes, delete"));
 }
 function empForm(e){
@@ -690,7 +692,7 @@ function empForm(e){
    <div class="two"><label>Cost per hour £ (what they cost you)<input id="eCost" inputmode="decimal" value="${esc(e.costRate)}" placeholder="e.g. 25.00"></label>
    <label>Charge-out per hour £ (optional)<input id="eCharge" inputmode="decimal" value="${esc(e.chargeRate)}" placeholder="what you bill the customer"></label></div>
    <label>Notes<textarea id="eNotes" placeholder="e.g. day rate, CSCS card, qualifications, van">${esc(e.notes)}</textarea></label>
-   <label class="chk"><input type="checkbox" id="eLogin"${e.canLogin?" checked":""}> Give them a login to the app <small>(they'll see only jobs assigned to them, without prices)</small></label>
+   <label class="chk"${e.id===OWNER?" hidden":""}><input type="checkbox" id="eLogin"${e.canLogin?" checked":""}> Give them a login to the app <small>(they'll see only jobs assigned to them, without prices)</small></label>
    <label class="chk"><input type="checkbox" id="eActive"${e.active!==false?" checked":""}> Active <small>(untick when they stop working with you)</small></label>
    <p class="err" id="eerr"></p>
    <div class="acts"><button type="button" class="btn ghost" id="eCancel">Cancel</button><span class="sp"></span><button class="btn" type="submit">Save</button></div></form>`);
@@ -703,7 +705,8 @@ function empForm(e){
     if($("eLogin").checked&&!email){$("eerr").textContent="Add their email address to give them a login.";return}
     if($("eLogin").checked&&emps.some(x=>x.id!==e.id&&x.canLogin&&x.email===email)){$("eerr").textContent="Someone else already has a login with that email.";return}
     const id=isNew?"e"+rid():e.id;
-    const d={...e,name:$("eName").value.trim(),kind:$("eKind").value,phone:$("ePhone").value.trim(),email,costRate:cost===""?"":(+cost).toFixed(2),chargeRate:chg===""?"":(+chg).toFixed(2),notes:$("eNotes").value.trim(),canLogin:$("eLogin").checked,active:$("eActive").checked,created:e.created||today()};
+    const number=e.number||emps.reduce((m,x)=>Math.max(m,+x.number||0),0)+1;
+    const d={...e,number,name:$("eName").value.trim(),kind:$("eKind").value,phone:$("ePhone").value.trim(),email,costRate:cost===""?"":(+cost).toFixed(2),chargeRate:chg===""?"":(+chg).toFixed(2),notes:$("eNotes").value.trim(),canLogin:$("eLogin").checked,active:$("eActive").checked,created:e.created||today()};
     delete d.id;delete d.userId;
     try{await db.doc("employees/"+id).set({...d,userId:e.userId||null});empView(id)}catch(err){$("eerr").textContent="Couldn't save: "+(err&&err.message||"try again")}});
 }

@@ -22,8 +22,8 @@ const Store=(()=>{
       fromRow:r=>({n:r.n,no:r.no||"",title:r.title||"",cust:r.customer_id||"",siteId:r.site_id||"",site:r.site_text||"",status:r.status,visits:r.visits||[],date:r.next_date||"",time:r.next_time||"",value:r.value==null?"":String(r.value),notes:r.notes||"",src:r.src||"",archived:!!r.archived,assignedTo:r.assigned_to||null,employeeId:r.employee_id||"",created:(r.created_at||"").slice(0,10),updated:r.updated_at})}
   };
   MAP.employees={
-    toRow:o=>({name:o.name||"",kind:o.kind||"employee",phone:o.phone||null,email:(o.email||"").trim().toLowerCase()||null,cost_rate:num(o.costRate),charge_rate:num(o.chargeRate),notes:o.notes||null,can_login:!!o.canLogin,active:o.active!==false}),
-    fromRow:r=>({name:r.name||"",kind:r.kind||"employee",phone:r.phone||"",email:r.email||"",costRate:r.cost_rate==null?"":String(r.cost_rate),chargeRate:r.charge_rate==null?"":String(r.charge_rate),notes:r.notes||"",canLogin:!!r.can_login,active:r.active!==false,userId:r.user_id||null,created:(r.created_at||"").slice(0,10)})};
+    toRow:o=>({number:num(o.number),name:o.name||"",kind:o.kind||"employee",phone:o.phone||null,email:(o.email||"").trim().toLowerCase()||null,cost_rate:num(o.costRate),charge_rate:num(o.chargeRate),notes:o.notes||null,can_login:!!o.canLogin,active:o.active!==false}),
+    fromRow:r=>({number:r.number,name:r.name||"",kind:r.kind||"employee",phone:r.phone||"",email:r.email||"",costRate:r.cost_rate==null?"":String(r.cost_rate),chargeRate:r.charge_rate==null?"":String(r.charge_rate),notes:r.notes||"",canLogin:!!r.can_login,active:r.active!==false,userId:r.user_id||null,created:(r.created_at||"").slice(0,10)})};
   const clean=o=>{for(const k in o)if(o[k]===undefined)delete o[k];return o};
 
   let sb=null;try{sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"ss-auth"}})}catch(e){}
