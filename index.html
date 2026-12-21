@@ -186,6 +186,51 @@ body{padding-left:232px}
 .wgrid{display:grid;grid-template-columns:repeat(7,minmax(118px,1fr));border-left:1.5px solid var(--line);border-top:1.5px solid var(--line);overflow-x:auto;scroll-snap-type:x proximity}
 @media(max-width:899px){.wgrid{grid-template-columns:repeat(7,minmax(150px,1fr))}}
 .wgrid{min-height:calc(100dvh - 200px)}
+body.vdiary .wrap,body.vdiary .top{max-width:none;padding-left:20px;padding-right:20px}
+.dwrap{display:flex;gap:16px;align-items:flex-start}
+#days{flex:1;min-width:0}
+.dpanel{width:280px;flex:none;border:1.5px solid var(--line);border-radius:12px;display:flex;flex-direction:column;overflow:hidden;position:sticky;top:12px}
+.dpanel[hidden]{display:none}
+.dph{display:grid;gap:4px;padding:12px;border-bottom:1.5px solid var(--line);background:var(--card)}
+.dph small{color:var(--mute)}
+.dph input{font-size:15px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);min-height:38px;margin-top:4px}
+.dpl{overflow-y:auto;padding:4px 10px 12px;display:grid;gap:6px;align-content:start}
+.dpl h3{margin:10px 2px 2px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);display:flex;gap:6px}
+.dpl h3 span{background:var(--card);border-radius:99px;padding:0 7px;color:var(--ink)}
+.pe{margin:0 2px;color:var(--mute);font-size:14px}
+.pj{display:grid;gap:1px;border-left:4px solid var(--c);background:var(--bg);box-shadow:0 0 0 1px var(--line);border-radius:8px;padding:7px 9px;cursor:grab;touch-action:none;user-select:none}
+.pj:hover{box-shadow:0 0 0 1.5px var(--c)}
+.pj .no{justify-self:start;font-size:11px;padding:1px 5px}
+.pj b{font-size:14px;line-height:1.25}.pj .m{font-size:12px;color:var(--mute)}
+.pj.ghost{position:fixed;left:0;top:0;width:230px;z-index:50;pointer-events:none;box-shadow:0 8px 24px rgb(0 0 0/.25);opacity:.95}
+.tg{border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
+.tg-head,.tg-all{display:grid;grid-template-columns:54px repeat(7,minmax(0,1fr));border-bottom:1.5px solid var(--line)}
+.tg-gut{font-size:11px;color:var(--mute);text-align:right;padding:4px 6px 0 0;position:relative}
+.tg-dh{display:flex;align-items:baseline;gap:6px;padding:8px 10px;border-left:1.5px solid var(--line)}
+.tg-dh span{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.tg-dh b{font-size:20px;font-weight:800;line-height:1}
+.tg-dh.today{background:var(--blue);color:#fff}.tg-dh.today span{color:#fff}
+.tg-ad{border-left:1.5px solid var(--line);padding:4px;min-height:30px;display:grid;gap:3px;align-content:start}
+.adchip{border:0;border-left:3px solid var(--c);background:var(--card);border-radius:6px;font-size:12px;font-weight:600;text-align:left;padding:3px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wkend{background:var(--card)}.tg-ad.wkend .adchip{background:var(--bg)}
+.tg-body{overflow-y:auto;position:relative}
+.tg-inner{display:grid;grid-template-columns:54px repeat(7,minmax(0,1fr));position:relative}
+.tg-inner>.tg-gut span{position:absolute;right:6px;transform:translateY(-50%);font-variant-numeric:tabular-nums}
+.tg-inner>.tg-gut span:first-child{transform:none}
+.tg-col{position:relative;border-left:1.5px solid var(--line)}
+.tg-hl{position:absolute;left:0;right:0;border-top:1px solid var(--line)}
+.tg-hh{position:absolute;left:0;right:0;border-top:1px dashed color-mix(in srgb,var(--line) 70%,transparent)}
+.tg-now{position:absolute;left:0;right:0;border-top:2px solid #d23;z-index:3}
+.tg-now::before{content:"";position:absolute;left:-5px;top:-6px;width:10px;height:10px;border-radius:50%;background:#d23}
+.tslot{position:absolute;z-index:2;display:flex;flex-direction:column;gap:0;overflow:hidden;border-left:4px solid var(--c);background:color-mix(in srgb,var(--c) 16%,var(--bg));border-radius:7px;padding:3px 6px 8px;cursor:grab;touch-action:none;user-select:none;box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 40%,transparent)}
+.tslot:hover{box-shadow:0 0 0 1.5px var(--c)}
+.tslot .t{font-weight:800;font-size:12px;font-variant-numeric:tabular-nums}
+.tslot b{font-size:13px;line-height:1.2}
+.tslot .m{font-size:11.5px;color:var(--mute);line-height:1.25}
+.tslot .rz{position:absolute;left:0;right:0;bottom:0;height:8px;cursor:ns-resize}
+.tslot .rz::after{content:"";position:absolute;left:50%;bottom:2px;width:22px;margin-left:-11px;height:3px;border-radius:2px;background:color-mix(in srgb,var(--c) 60%,transparent)}
+.tslot.dragging{z-index:5;opacity:.9;box-shadow:0 6px 18px rgb(0 0 0/.25);cursor:grabbing}
+.tslot.preview{opacity:.75;border-style:dashed;pointer-events:none}
 .wcol{border-right:1.5px solid var(--line);border-bottom:1.5px solid var(--line);min-height:300px;display:flex;flex-direction:column;scroll-snap-align:start;min-width:0}
 .wcol.wkend{background:var(--card)}
 .wh{display:flex;align-items:baseline;gap:6px;padding:8px 10px;border-bottom:1.5px solid var(--line);position:sticky;top:0;background:inherit}
@@ -250,7 +295,7 @@ body{padding-left:232px}
       <h2 id="wTitle"></h2>
       <div class="tabs" role="group" aria-label="Diary view"><button id="dWeek" aria-pressed="true">Week</button><button id="dMonth" aria-pressed="false">Month</button></div>
     </div>
-    <div id="days"></div>
+    <div class="dwrap"><div id="days"></div><aside class="dpanel" id="dpanel" aria-label="Jobs to book" hidden></aside></div>
     <div id="month" hidden></div>
     <div id="nodate"></div>
   </section>
@@ -619,6 +664,111 @@ const monday=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.se
 let wk=monday(new Date());
 function slot(j,v){const s=S[j.status]||ST[0];const c=custs.find(x=>x.id===j.cust);
   return `<button class="slot" style="--c:${s.c}" data-j="${esc(j.id)}"><span class="t">${esc(v?vTime(v):(j.time||"—"))}</span><span><h3>${esc(j.title||"Untitled job")}</h3><p>${esc([c&&c.name,siteText(j)||(c&&c.addr),s.l,others(j).length?"👷 "+others(j).join(", "):""].filter(Boolean).join(" · "))}</p></span></button>`}
+/* ---------- laptop planner: hours grid + jobs panel, drag and drop ---------- */
+const TG={H0:6,H1:22,PX:48,SNAP:15,wide:()=>window.innerWidth>=900&&!isWorker(),drag:null,dirty:false};
+const toMin=t=>{if(!t)return null;const [h,m]=t.split(":").map(Number);return h*60+(m||0)};
+const fromMin=n=>{n=Math.max(0,Math.min(24*60-1,Math.round(n)));return String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0")};
+const snap=n=>Math.round(n/TG.SNAP)*TG.SNAP;
+const yOf=min=>(min-TG.H0*60)/60*TG.PX;
+function renderPlanner(){
+  if(TG.drag){TG.dirty=true;return}
+  const t=today(),days=[];for(let i=0;i<7;i++){const d=new Date(wk);d.setDate(d.getDate()+i);days.push({d,k:iso(d),i})}
+  const H=(TG.H1-TG.H0)*TG.PX;
+  const lines=Array.from({length:TG.H1-TG.H0},(_,h)=>`<div class="tg-hl" style="top:${h*TG.PX}px"></div><div class="tg-hh" style="top:${h*TG.PX+TG.PX/2}px"></div>`).join("");
+  const cols=days.map(({k,i})=>{
+    const items=onDay(k).map(x=>({...x,vi:visitsOf(x.j).findIndex(v=>v.date===x.v.date&&(v.start||"")===(x.v.start||"")&&(v.end||"")===(x.v.end||""))}));
+    const timed=items.filter(x=>x.v.start).map(x=>{const s=toMin(x.v.start);let e=toMin(x.v.end);if(e==null||e<=s)e=s+60;return {...x,s,e}}).sort((a,b)=>a.s-b.s||b.e-a.e);
+    /* side-by-side lanes for overlapping bookings */
+    let cluster=[],end=-1;const out=[];
+    const flush=()=>{const n=Math.max(1,...cluster.map(c=>c.lane+1));cluster.forEach(c=>c.n=n);cluster=[]};
+    for(const x of timed){if(x.s>=end&&cluster.length){flush();}
+      const used=cluster.filter(c=>c.e>x.s).map(c=>c.lane);let lane=0;while(used.includes(lane))lane++;x.lane=lane;cluster.push(x);out.push(x);end=Math.max(end,x.e)}
+    flush();
+    const ev=out.map(x=>{const st=S[x.j.status]||ST[0];const c=custs.find(y=>y.id===x.j.cust);const o=others(x.j);
+      const top=Math.max(0,yOf(x.s)),h=Math.max(22,yOf(x.e)-Math.max(0,yOf(x.s)));
+      return `<div class="tslot" data-j="${esc(x.j.id)}" data-vi="${x.vi}" data-s="${x.s}" data-e="${x.e}" style="--c:${st.c};top:${top}px;height:${h}px;left:calc(${x.lane}/${x.n}*100% + 2px);width:calc(100%/${x.n} - 5px)">
+        <span class="t">${esc(x.v.start)}${x.v.end?"–"+esc(x.v.end):""}</span><b>${esc(x.j.title||"Untitled job")}</b><span class="m">${esc([c&&c.name,o.length?"👷 "+o.join(", "):""].filter(Boolean).join(" · "))}</span><i class="rz" title="Drag to change the end time"></i></div>`}).join("");
+    const allday=items.filter(x=>!x.v.start).map(x=>`<button class="adchip" data-j="${esc(x.j.id)}" style="--c:${(S[x.j.status]||ST[0]).c}">${esc(x.j.title||x.j.no)}</button>`).join("");
+    return {k,i,ev,allday}});
+  const today_=k=>k===t?" today":"";
+  $("days").innerHTML=`<div class="tg">
+    <div class="tg-head"><div class="tg-gut"></div>${days.map(({d,k,i})=>`<div class="tg-dh${today_(k)}${i>4?" wkend":""}"><span>${d.toLocaleDateString("en-GB",{weekday:"short"})}</span><b>${d.getDate()}</b></div>`).join("")}</div>
+    <div class="tg-all"><div class="tg-gut">Any time</div>${cols.map(c=>`<div class="tg-ad${c.i>4?" wkend":""}" data-day="${c.k}">${c.allday}</div>`).join("")}</div>
+    <div class="tg-body" id="tgBody"><div class="tg-inner" style="height:${H}px">
+      <div class="tg-gut">${Array.from({length:TG.H1-TG.H0},(_,h)=>`<span style="top:${h*TG.PX}px">${String(TG.H0+h).padStart(2,"0")}:00</span>`).join("")}</div>
+      ${cols.map(c=>`<div class="tg-col${today_(c.k)}${c.i>4?" wkend":""}" data-day="${c.k}">${lines}${c.ev}${c.k===t?`<div class="tg-now" style="top:${yOf(new Date().getHours()*60+new Date().getMinutes())}px"></div>`:""}</div>`).join("")}
+    </div></div></div>`;
+  const body=$("tgBody");
+  body.style.height=Math.max(320,window.innerHeight-body.getBoundingClientRect().top-24)+"px";
+  if(TG.scroll==null){const first=Math.min(...cols.flatMap(c=>[...c.ev.matchAll(/data-s="(\d+)"/g)].map(m=>+m[1])),7*60);TG.scroll=Math.max(0,yOf(first)-TG.PX/2)}
+  body.scrollTop=TG.scroll;body.onscroll=()=>{TG.scroll=body.scrollTop};
+  renderPanel();
+}
+function renderPanel(){
+  const P=$("dpanel");P.hidden=false;
+  const q=(P.querySelector("#dpq")&&P.querySelector("#dpq").value||"").trim().toLowerCase();
+  const pool=jobs.filter(j=>!j.archived&&(j.status==="booked"||j.status==="progress")&&jobMatches(j,q));
+  const grp=(k,l)=>{const g=pool.filter(j=>j.status===k).sort((a,b)=>(b.n||0)-(a.n||0));
+    return `<h3>${l} <span>${g.length}</span></h3>${g.map(j=>{const n=visitsOf(j).length;return `<div class="pj" data-j="${esc(j.id)}" style="--c:${S[j.status].c}" title="Drag onto the diary to book"><span class="no">${esc(j.no)}</span><b>${esc(j.title||"Untitled job")}</b><span class="m">${esc([custName(j.cust),n?n+" booked":""].filter(Boolean).join(" · "))}</span></div>`}).join("")||`<p class="pe">None</p>`}`};
+  if(!P.querySelector("#dpq")){P.innerHTML=`<div class="dph"><b>Jobs to book</b><small>Drag a job onto the diary</small><input id="dpq" type="search" placeholder="Search" aria-label="Search jobs to book"></div><div class="dpl" id="dpl"></div>`;
+    P.querySelector("#dpq").addEventListener("input",renderPanel)}
+  P.querySelector("#dpl").innerHTML=grp("booked","Pending")+grp("progress","In progress");
+  const top=P.getBoundingClientRect().top;P.style.maxHeight=Math.max(320,window.innerHeight-top-24)+"px";
+}
+/* where the pointer is over the hours grid */
+function gridHit(x,y){const el=document.elementFromPoint(x,y);const col=el&&el.closest(".tg-col");if(!col)return null;
+  const r=col.getBoundingClientRect();return {col,day:col.dataset.day,min:(y-r.top)/TG.PX*60+TG.H0*60}}
+async function saveVisit(j,vi,nv){const vs=visitsOf(j);if(vi>=0&&vi<vs.length)vs[vi]=nv;else vs.push(nv);
+  vs.sort((a,b)=>(a.date+(a.start||"")).localeCompare(b.date+(b.start||"")));const n=nextVisit(vs);
+  await saveJob(j,{visits:vs,date:n?n.date:"",time:n?n.start:"",status:autoStatus(j.status,vs)})}
+function autoScroll(y){const b=$("tgBody");if(!b)return;const r=b.getBoundingClientRect();if(y<r.top+36)b.scrollTop-=12;else if(y>r.bottom-36)b.scrollTop+=12}
+document.addEventListener("pointerdown",e=>{
+  if(!TG.wide()||view!=="diary"||dmode!=="week"||e.button>0)return;
+  const ev=e.target.closest(".tslot"),pj=e.target.closest(".pj");
+  if(ev){e.preventDefault();const j=jobs.find(x=>x.id===ev.dataset.j);if(!j)return;
+    const s=+ev.dataset.s,en=+ev.dataset.e,hit=gridHit(e.clientX,e.clientY);
+    TG.drag={kind:e.target.closest(".rz")?"resize":"move",el:ev,j,vi:+ev.dataset.vi,s,e:en,x0:e.clientX,y0:e.clientY,grab:hit?hit.min-s:0,day:ev.closest(".tg-col").dataset.day,moved:false};
+    ev.setPointerCapture&&ev.setPointerCapture(e.pointerId);ev.classList.add("dragging");return}
+  if(pj){e.preventDefault();const j=jobs.find(x=>x.id===pj.dataset.j);if(!j)return;
+    TG.drag={kind:"new",j,x0:e.clientX,y0:e.clientY,moved:false,src:pj};}
+});
+document.addEventListener("pointermove",e=>{const D=TG.drag;if(!D)return;
+  if(!D.moved&&Math.hypot(e.clientX-D.x0,e.clientY-D.y0)<5)return;D.moved=true;autoScroll(e.clientY);
+  if(D.kind==="new"){
+    if(!D.ghost){D.ghost=document.createElement("div");D.ghost.className="pj ghost";D.ghost.innerHTML=D.src.innerHTML;D.ghost.style.setProperty("--c",D.src.style.getPropertyValue("--c"));document.body.appendChild(D.ghost)}
+    D.ghost.style.transform=`translate(${e.clientX+8}px,${e.clientY+8}px)`;
+    const hit=gridHit(e.clientX,e.clientY);
+    if(!D.prev){D.prev=document.createElement("div");D.prev.className="tslot preview"}
+    if(hit){const s=Math.max(TG.H0*60,Math.min(TG.H1*60-60,snap(hit.min-30)));D.s=s;D.e=s+60;D.day=hit.day;
+      if(D.prev.parentNode!==hit.col)hit.col.appendChild(D.prev);
+      D.prev.style.cssText=`--c:${S[D.j.status].c};top:${yOf(s)}px;height:${TG.PX}px;left:2px;width:calc(100% - 5px)`;D.prev.innerHTML=`<span class="t">${fromMin(s)}–${fromMin(s+60)}</span><b>${esc(D.j.title||"")}</b>`}
+    else{D.prev.remove();D.day=null}
+    return}
+  const hit=gridHit(e.clientX,e.clientY);
+  if(D.kind==="resize"){const m=hit&&hit.day===D.day?hit.min:D.e+(e.clientY-D.y0)/TG.PX*60;
+    D.ne=Math.max(D.s+TG.SNAP,Math.min(TG.H1*60,snap(m)));D.el.style.height=(yOf(D.ne)-yOf(D.s))+"px";
+    D.el.querySelector(".t").textContent=fromMin(D.s)+"–"+fromMin(D.ne);return}
+  if(D.kind==="move"&&hit){const len=D.e-D.s;const ns=Math.max(TG.H0*60,Math.min(TG.H1*60-len,snap(hit.min-D.grab)));
+    D.ns=ns;D.nday=hit.day;if(D.el.parentNode!==hit.col)hit.col.appendChild(D.el);
+    D.el.style.top=yOf(ns)+"px";D.el.style.left="2px";D.el.style.width="calc(100% - 5px)";
+    D.el.querySelector(".t").textContent=fromMin(ns)+"–"+fromMin(ns+len)}
+});
+async function endDrag(e,cancel){const D=TG.drag;if(!D)return;TG.drag=null;
+  D.ghost&&D.ghost.remove();D.prev&&D.prev.remove();
+  try{
+    if(cancel){}
+    else if(!D.moved){jobView(D.j.id);return}
+    else if(D.kind==="new"&&D.day){await saveVisit(D.j,-1,{date:D.day,start:fromMin(D.s),end:fromMin(D.e)})}
+    else if(D.kind==="resize"&&D.ne!=null){const v=visitsOf(D.j)[D.vi];await saveVisit(D.j,D.vi,{...v,end:fromMin(D.ne)})}
+    else if(D.kind==="move"&&D.ns!=null){const v=visitsOf(D.j)[D.vi];await saveVisit(D.j,D.vi,{...v,date:D.nday,start:fromMin(D.ns),end:fromMin(D.ns+(D.e-D.s))})}
+  }catch(err){msg("Couldn't save that change. Try again.")}
+  renderDiary();
+}
+document.addEventListener("pointerup",e=>endDrag(e,false));
+document.addEventListener("pointercancel",e=>endDrag(e,true));
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&TG.drag)endDrag(e,true)});
+$("days").addEventListener("click",e=>{const a=e.target.closest(".adchip");a&&jobView(a.dataset.j)});
+let _rw=TG.wide();addEventListener("resize",()=>{if(view==="diary"&&TG.wide()!==_rw){_rw=TG.wide();renderDiary()}});
 function fitWeek(){const g=document.querySelector("#days .wgrid");if(!g||$("vDiary").hidden||$("days").hidden)return;
   const top=g.getBoundingClientRect().top+window.scrollY;g.style.minHeight=Math.max(320,window.innerHeight-top-24)+"px"}
 addEventListener("resize",()=>fitWeek());
@@ -676,16 +826,19 @@ function renderMonth(){
   $("month").innerHTML=`<div class="mg">${h}</div>`;
 }
 function renderDiary(){
+  if(TG.drag){TG.dirty=true;return}
   const m=dmode==="month";
   $("days").hidden=m;$("month").hidden=!m;
   $("dWeek").setAttribute("aria-pressed",!m);$("dMonth").setAttribute("aria-pressed",m);
   $("wToday").textContent=m?"This month":"This week";
   $("wPrev").setAttribute("aria-label",m?"Previous month":"Previous week");$("wNext").setAttribute("aria-label",m?"Next month":"Next week");
-  if(m){renderMonth();}
+  if(m){$("dpanel").hidden=true;renderMonth();}
   const end=new Date(wk);end.setDate(end.getDate()+6);
   const f=d=>d.toLocaleDateString("en-GB",{day:"numeric",month:"short"});
   if(!m)$("wTitle").textContent=f(wk)+" – "+f(end)+" "+end.getFullYear();
   if(!loaded.j){$("days").innerHTML=`<div class="empty">Loading your diary…</div>`;$("nodate").innerHTML="";return}
+  if(TG.wide()){renderPlanner();return}
+  $("dpanel").hidden=true;
   const t=today();let html="";
   for(let i=0;i<7;i++){
     const d=new Date(wk);d.setDate(d.getDate()+i);const k=iso(d);
@@ -756,6 +909,7 @@ const HIDDEN_VIEWS=["enq"]; /* hidden for now; delete "enq" here to bring Enquir
 function setView(v,f){
   if(!VIEWS[v]||HIDDEN_VIEWS.includes(v))v=HIDDEN_VIEWS.includes(v)?"jobs":"home";if(isWorker()&&!WORKER_VIEWS.includes(v))v="home";view=v;const V=VIEWS[v];
   ["vHome","vCust","vSites","vJobs","vDiary","vSoon","vEmp"].forEach(id=>$(id).hidden=id!==V.sec);
+  document.body.classList.toggle("vdiary",v==="diary");
   $("pageTitle").textContent=V.t;document.title=V.t+" · Smart Sparkies";
   if(V.sec==="vJobs"){filter=V.only||f||"all";$("rail").hidden=!!V.only;$("q").value=""}
   if(V.soon)$("soon").innerHTML=`<b>${esc(V.t)} is coming soon</b>${esc(V.soon)}`;
