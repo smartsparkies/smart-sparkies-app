@@ -245,6 +245,19 @@ body{padding-left:232px}
 .ov[hidden]{display:none}
 .sheet{background:var(--bg);width:min(100%,640px);max-height:92%;overflow:auto;border-radius:18px 18px 0 0;padding:20px max(4vw,16px) calc(20px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 30px rgb(0 0 0/.2)}
 @media(min-width:700px){.ov{align-items:center}.sheet{border-radius:18px}}
+.sticky-top{position:sticky;top:-20px;background:var(--bg);z-index:2;padding-top:20px;margin-top:-20px}
+.sticky-bot{position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom,0px));background:var(--bg);z-index:2;padding:12px 0 calc(20px + env(safe-area-inset-bottom,0px));margin-bottom:calc(-20px - env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}
+.owe{display:grid;grid-template-columns:auto 1fr;gap:0 14px;align-items:baseline;background:var(--card);border-radius:12px;padding:12px 14px;border-left:5px solid #0a9a6a}
+.owe.due{border-left-color:#e0a100}
+.owe .ol{grid-column:1/3;font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mute)}
+.owe .on{font-size:30px;font-weight:800;line-height:1.1}
+.owe .om{font-size:20px;font-weight:800}
+.owe .os{grid-column:2;color:var(--mute);font-size:14px}
+.cbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.cbtn{display:grid;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:12px 14px;min-height:64px;position:relative}
+.cbtn::after{content:"›";position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:24px;color:var(--mute)}
+.cbtn b{font-size:17px}.cbtn span{color:var(--mute);font-size:14px}
+.cbtn:hover{border-color:var(--blue)}
 .shead{display:flex;align-items:flex-start;gap:12px;justify-content:space-between;margin-bottom:6px}
 .shead h2{margin:0 0 8px}
 .shead .btn{flex:none}
@@ -851,27 +864,51 @@ function custForm(c){
 
 function custView(id){
   const c=custs.find(x=>x.id===id);if(!c)return;
-  const cj=jobs.filter(j=>j.cust===id).sort((a,b)=>(b.n||0)-(a.n||0));
-  const cs=sites.filter(x=>x.cust===id).sort((a,b)=>siteLabel(a).localeCompare(siteLabel(b)));
-  open(`<div class="shead"><h2>${esc(c.name)}</h2><button class="btn warn sm" id="cDel">Delete customer</button></div>
-   <p class="err" id="cverr"></p>
-   <dl class="dl">${c.phone?`<dt>Phone</dt><dd><a href="tel:${esc(c.phone.replace(/\s/g,""))}">${esc(c.phone)}</a></dd>`:""}
-   ${c.email?`<dt>Email</dt><dd>${esc(c.email)}</dd>`:""}
+  const cj=jobs.filter(j=>j.cust===id);
+  const cs=sites.filter(x=>x.cust===id);
+  const num=j=>isNaN(+j.value)?0:+j.value||0;
+  const unpaid=cj.filter(j=>j.status==="invoiced"&&!j.archived),ue=unpaid.reduce((t,j)=>t+num(j),0);
+  const toInv=cj.filter(j=>j.status==="done"&&!j.archived);
+  const open_=cj.filter(j=>!j.archived&&j.status!=="paid").length;
+  open(`<div class="shead sticky-top"><h2>${esc(c.name)}</h2><button class="btn warn sm" id="cDel">Delete customer</button></div>
+   <p class="err" id="cverr" style="margin:0 0 8px;min-height:0"></p>
+   <div class="owe${unpaid.length?" due":""}">${unpaid.length
+     ?`<span class="ol">Unpaid invoices</span><span class="on">${unpaid.length}</span><span class="om">${esc(money(Math.round(ue*120)/100))} inc VAT</span><span class="os">${esc(money(ue))} ex VAT</span>`
+     :`<span class="ol">Unpaid invoices</span><span class="on">0</span><span class="om">Nothing owed</span>`}</div>
+   ${toInv.length?`<p class="sub" style="margin:8px 0 0">${toInv.length} job${toInv.length===1?"":"s"} done and not invoiced yet.</p>`:""}
+   <div class="cbtns"><button class="cbtn" id="cSites"><b>Sites</b><span>${cs.length} site${cs.length===1?"":"s"}</span></button><button class="cbtn" id="cJobs"><b>Jobs</b><span>${cj.length} job${cj.length===1?"":"s"}${open_?` · ${open_} open`:""}</span></button></div>
+   <dl class="dl" style="margin-top:16px">${c.phone?`<dt>Phone</dt><dd><a href="tel:${esc(c.phone.replace(/\s/g,""))}">${esc(c.phone)}</a></dd>`:""}
+   ${c.email?`<dt>Email</dt><dd><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></dd>`:""}
    <dt>Address</dt><dd>${esc(c.addr||"—")}</dd>${c.notes?`<dt>Notes</dt><dd style="white-space:pre-wrap">${esc(c.notes)}</dd>`:""}</dl>
-   <h3 style="margin:16px 0 8px">Sites (${cs.length})</h3>
-   <div class="dj">${cs.map(x=>`<button class="slot" style="--c:var(--blue)" data-site="${esc(x.id)}"><span class="t"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M8 0a8 8 0 0 0-8 8c0 6 8 12 8 12s8-6 8-12a8 8 0 0 0-8-8z" fill="currentColor"/><circle cx="8" cy="8" r="3" fill="var(--card)"/></svg></span><span><h3>${esc(x.name||x.addr)}</h3><p>${esc([x.name?x.addr:"",x.notes].filter(Boolean).join(" · "))}</p></span></button>`).join("")}<button class="addday" id="cAddSite">+ Add site</button></div>
-   <h3 style="margin:16px 0 8px">Jobs (${cj.length})</h3>
-   <div class="list" style="grid-template-columns:minmax(0,1fr)">${cj.map(j=>{const s=S[j.status]||ST[0];return `<button class="card" data-j="${esc(j.id)}"><span class="no">${esc(j.no)}</span><h3>${esc(j.title)}</h3><span class="chip" style="--c:${s.c}">${s.l}</span></button>`}).join("")||`<div class="empty">No jobs for this customer yet.</div>`}</div>
-   <div class="acts"><button class="btn ghost" id="cNewJob">+ Job</button><button class="btn" id="cEdit">Edit</button><span class="sp"></span><button class="btn ghost" id="cClose">Close</button></div>`);
+   <div class="acts sticky-bot"><button class="btn ghost" id="cNewJob">+ Job</button><button class="btn" id="cEdit">Edit</button><span class="sp"></span><button class="btn ghost" id="cClose">Close</button></div>`);
   $("cClose").addEventListener("click",close);
   $("cEdit").addEventListener("click",()=>custForm(c));
   $("cNewJob").addEventListener("click",()=>{jobForm();$("fCust").value=c.id;$("fCust").dispatchEvent(new Event("change"))});
-  $("cAddSite").addEventListener("click",()=>siteForm(null,c.id));
-  $("sheet").querySelectorAll("[data-site]").forEach(b=>b.addEventListener("click",()=>siteForm(sites.find(x=>x.id===b.dataset.site),c.id)));
+  $("cSites").addEventListener("click",()=>custSites(c.id));
+  $("cJobs").addEventListener("click",()=>custJobs(c.id));
   $("cDel").addEventListener("click",()=>{if(cj.length){$("cverr").textContent=`${c.name} has ${cj.length} job${cj.length===1?"":"s"}. Delete those jobs first, then you can delete the customer.`;return}
     confirmBox(`Delete ${c.name}?`,`Are you sure? This permanently removes ${c.name}${cs.length?` and their ${cs.length} site${cs.length===1?"":"s"}`:""}. It can't be undone.`,
       async()=>{for(const x of cs)await db.doc("sites/"+x.id).delete();await db.doc("customers/"+c.id).delete()},
       ()=>custView(c.id),"Yes, delete customer")});
+}
+function custSites(id){
+  const c=custs.find(x=>x.id===id);if(!c)return;
+  const cs=sites.filter(x=>x.cust===id).sort((a,b)=>siteLabel(a).localeCompare(siteLabel(b)));
+  open(`<div class="shead sticky-top"><div><p class="sub" style="margin:0">${esc(c.name)}</p><h2>Sites (${cs.length})</h2></div><button class="btn sm" id="cAddSite">+ Add site</button></div>
+   <div class="dj">${cs.map(x=>{const n=jobs.filter(j=>j.siteId===x.id).length;return `<button class="slot" style="--c:var(--blue)" data-site="${esc(x.id)}"><span class="t"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M8 0a8 8 0 0 0-8 8c0 6 8 12 8 12s8-6 8-12a8 8 0 0 0-8-8z" fill="currentColor"/><circle cx="8" cy="8" r="3" fill="var(--card)"/></svg></span><span><h3>${esc(x.name||x.addr)}</h3><p>${esc([x.name?x.addr:"",x.notes,n?n+" job"+(n===1?"":"s"):""].filter(Boolean).join(" · "))}</p></span></button>`}).join("")||`<div class="empty">No sites yet. Jobs use the customer's own address.</div>`}</div>
+   <div class="acts sticky-bot"><button class="btn ghost" id="cBack">← Back to ${esc(c.name)}</button></div>`);
+  $("cBack").addEventListener("click",()=>custView(id));
+  $("cAddSite").addEventListener("click",()=>siteForm(null,id));
+  $("sheet").querySelectorAll("[data-site]").forEach(b=>b.addEventListener("click",()=>siteForm(sites.find(x=>x.id===b.dataset.site),id)));
+}
+function custJobs(id){
+  const c=custs.find(x=>x.id===id);if(!c)return;
+  const cj=jobs.filter(j=>j.cust===id).sort((a,b)=>(b.n||0)-(a.n||0));
+  open(`<div class="shead sticky-top"><div><p class="sub" style="margin:0">${esc(c.name)}</p><h2>Jobs (${cj.length})</h2></div><button class="btn sm" id="cNewJob2">+ Job</button></div>
+   <div class="list" style="grid-template-columns:minmax(0,1fr)">${cj.map(j=>{const s=S[j.status]||ST[0];return `<button class="card" data-j="${esc(j.id)}"><span class="no">${esc(j.no)}</span><h3>${esc(j.title||"Untitled job")}</h3><span class="chip" style="--c:${s.c}">${s.l}</span><span class="meta">${[siteText(j)?esc(siteText(j)):"",j.value?`<span class="val">${esc(money(j.value))}</span>`:"",j.archived?"archived":""].filter(Boolean).join(" · ")}</span></button>`}).join("")||`<div class="empty">No jobs for this customer yet.</div>`}</div>
+   <div class="acts sticky-bot"><button class="btn ghost" id="cBack">← Back to ${esc(c.name)}</button></div>`);
+  $("cBack").addEventListener("click",()=>custView(id));
+  $("cNewJob2").addEventListener("click",()=>{jobForm();$("fCust").value=c.id;$("fCust").dispatchEvent(new Event("change"))});
   $("sheet").querySelectorAll("[data-j]").forEach(b=>b.addEventListener("click",()=>jobView(b.dataset.j)));
 }
 
@@ -884,9 +921,9 @@ function siteForm(x,cid){
    <label>Site contact / access notes<textarea id="sNotes">${esc(x.notes)}</textarea></label>
    <p class="err" id="serr"></p>
    <div class="acts">${isNew?"":`<button type="button" class="btn warn" id="sDel">Delete</button>`}<span class="sp"></span><button type="button" class="btn ghost" id="sBack">Back</button><button class="btn" type="submit">Save site</button></div></form>`);
-  $("sBack").addEventListener("click",()=>custView(cid));
+  $("sBack").addEventListener("click",()=>custSites(cid));
   const d=$("sDel");d&&d.addEventListener("click",()=>{if(used){$("serr").textContent=`${used} job${used===1?" uses":"s use"} this site. Change those first.`;return}
-    confirmBox("Delete this site?","This removes the site for good.",async()=>{await db.doc("sites/"+x.id).delete()})});
+    confirmBox("Delete this site?","Are you sure? This removes the site for good.",async()=>{await db.doc("sites/"+x.id).delete();setTimeout(()=>custSites(cid),0)},()=>siteForm(x,cid),"Yes, delete site")});
   $("sf").addEventListener("submit",async e=>{e.preventDefault();
     const id=isNew?"s"+rid():x.id;
     const sd={cust:cid,name:$("sName").value.trim(),addr:$("sAddr").value.trim(),notes:$("sNotes").value.trim(),created:x.created||today()};
