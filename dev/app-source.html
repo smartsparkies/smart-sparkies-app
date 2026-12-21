@@ -413,7 +413,7 @@ function renderNav(){
   const live=jobs.filter(j=>!j.archived),n=k=>live.filter(j=>j.status===k).length;
   const set=(id,v)=>{const e=$(id);if(e)e.textContent=v||""};
   set("nEnq",n("enquiry"));set("nQuo",n("quoted"));set("nJob",n("booked")+n("done"));set("nInv",n("invoiced"));
-  const w=isWorker();document.querySelectorAll("#nav [data-v]").forEach(b=>{b.hidden=w&&!WORKER_VIEWS.includes(b.dataset.v)});
+  const w=isWorker();document.querySelectorAll("#nav [data-v]").forEach(b=>{b.hidden=HIDDEN_VIEWS.includes(b.dataset.v)||w&&!WORKER_VIEWS.includes(b.dataset.v)});
   document.querySelectorAll("#nav [data-v]").forEach(b=>{if(b.dataset.v===view)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
 }
 function renderSites(){
@@ -438,7 +438,7 @@ function renderHome(){
   const dayList=(k,label)=>{const dj=onDay(k);return `<div><h2 class="dh">${label}</h2><div class="dj">${dj.length?dj.map(x=>slot(x.j,x.v)).join(""):`<p class="note" style="margin:0;color:var(--mute)">Nothing booked.</p>`}</div></div>`};
   if(isWorker()){$("home").innerHTML=`<div class="dcols">${dayList(t,"Today · "+fmtDate(t))}${dayList(tm,"Tomorrow · "+fmtDate(tm))}</div>`;return}
   $("home").innerHTML=`<div class="dash">
-    ${tile("enq","",S.enquiry.c,e.length,"Enquiries","to reply to")}
+    ${tile("jobs","enquiry",S.enquiry.c,e.length,"Enquiries","to reply to")}
     ${tile("quotes","",S.quoted.c,q.length,"Quotes out",q.length?money(sum(q))+" ex VAT":"")}
     ${tile("jobs","booked",S.booked.c,b.length,"Booked",nodate?nodate+" without a date":"")}
     ${tile("jobs","done",S.done.c,d.length,"Done, to invoice",d.length?money(sum(d))+" ex VAT":"")}
@@ -451,8 +451,9 @@ function render(){renderNav();const V=VIEWS[view]||VIEWS.home;
   if(V.sec==="vJobs")renderJobs();else if(view==="diary")renderDiary();else if(view==="cust")renderCusts();else if(view==="sites")renderSites();else if(view==="home")renderHome();else if(view==="emp")renderEmps();if(typeof jpId!=="undefined"&&jpId&&!$("jp").hidden)renderJP()}
 
 const WORKER_VIEWS=["home","cust","sites","jobs","diary"];
+const HIDDEN_VIEWS=["enq"]; /* hidden for now; delete "enq" here to bring Enquiries back */
 function setView(v,f){
-  if(!VIEWS[v])v="home";if(isWorker()&&!WORKER_VIEWS.includes(v))v="home";view=v;const V=VIEWS[v];
+  if(!VIEWS[v]||HIDDEN_VIEWS.includes(v))v=HIDDEN_VIEWS.includes(v)?"jobs":"home";if(isWorker()&&!WORKER_VIEWS.includes(v))v="home";view=v;const V=VIEWS[v];
   ["vHome","vCust","vSites","vJobs","vDiary","vSoon","vEmp"].forEach(id=>$(id).hidden=id!==V.sec);
   $("pageTitle").textContent=V.t;document.title=V.t+" · Smart Sparkies";
   if(V.sec==="vJobs"){filter=V.only||f||"open";$("rail").hidden=!!V.only;$("q").value=""}
