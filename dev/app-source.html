@@ -145,6 +145,7 @@ body{padding-left:232px}
 .addday:hover{border-color:var(--blue);color:var(--blue)}
 .wgrid{display:grid;grid-template-columns:repeat(7,minmax(118px,1fr));border-left:1.5px solid var(--line);border-top:1.5px solid var(--line);overflow-x:auto;scroll-snap-type:x proximity}
 @media(max-width:899px){.wgrid{grid-template-columns:repeat(7,minmax(150px,1fr))}}
+.wgrid{min-height:calc(100dvh - 200px)}
 .wcol{border-right:1.5px solid var(--line);border-bottom:1.5px solid var(--line);min-height:300px;display:flex;flex-direction:column;scroll-snap-align:start;min-width:0}
 .wcol.wkend{background:var(--card)}
 .wh{display:flex;align-items:baseline;gap:6px;padding:8px 10px;border-bottom:1.5px solid var(--line);position:sticky;top:0;background:inherit}
@@ -380,6 +381,9 @@ const monday=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.se
 let wk=monday(new Date());
 function slot(j,v){const s=S[j.status]||ST[0];const c=custs.find(x=>x.id===j.cust);
   return `<button class="slot" style="--c:${s.c}" data-j="${esc(j.id)}"><span class="t">${esc(v?vTime(v):(j.time||"—"))}</span><span><h3>${esc(j.title||"Untitled job")}</h3><p>${esc([c&&c.name,siteText(j)||(c&&c.addr),s.l,others(j).length?"👷 "+others(j).join(", "):""].filter(Boolean).join(" · "))}</p></span></button>`}
+function fitWeek(){const g=document.querySelector("#days .wgrid");if(!g||$("vDiary").hidden||$("days").hidden)return;
+  const top=g.getBoundingClientRect().top+window.scrollY;g.style.minHeight=Math.max(320,window.innerHeight-top-24)+"px"}
+addEventListener("resize",()=>fitWeek());
 function cslot(j,v){const s=S[j.status]||ST[0];const c=custs.find(x=>x.id===j.cust);const o=others(j);
   return `<button class="cslot" style="--c:${s.c}" data-j="${esc(j.id)}"><span class="t">${esc(v&&v.start?vTime(v):"Any time")}</span><b>${esc(j.title||"Untitled job")}</b><span class="m">${esc([c&&c.name,(siteOf(j)&&siteOf(j).addr)||j.site||(c&&c.addr)].filter(Boolean).join(" · "))}</span>${o.length?`<span class="m">👷 ${esc(o.join(", "))}</span>`:""}</button>`}
 let dmode="week",mon=new Date(new Date().getFullYear(),new Date().getMonth(),1);
@@ -419,7 +423,7 @@ function renderDiary(){
     const dj=onDay(k);
     html+=`<div class="wcol${k===t?" today":""}${i>4?" wkend":""}"><div class="wh"><span>${d.toLocaleDateString("en-GB",{weekday:"short"})}</span><b>${d.getDate()}</b></div><div class="wb">${dj.map(x=>cslot(x.j,x.v)).join("")}<button class="addday" data-d="${k}" aria-label="Book a job on ${esc(fmtDate(k))}">+ Book</button></div></div>`;
   }
-  $("days").innerHTML=`<div class="wgrid">${html}</div>`;
+  $("days").innerHTML=`<div class="wgrid">${html}</div>`;fitWeek();
   const tc=$("days").querySelector(".wcol.today");if(tc&&innerWidth<900){const g=$("days").querySelector(".wgrid");g.scrollLeft=Math.max(0,tc.offsetLeft-g.offsetLeft-8)}
   $("nodate").innerHTML="";
 }
