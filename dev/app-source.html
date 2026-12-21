@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Sparkies jobs</title>
+<meta name="claude:search" content="A simple job book for a one-person electrical business. Track each job from enquiry to quoted, booked, done, invoiced and paid, see booked jobs in a week diary with start times, and keep a list of customers with their phone, email, address and multiple sites per customer. Phone-friendly, with a status pipeline across the top like a job board, job cards with numbers, a week-by-week diary and a search box.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday work tool, calm and quick to use with one thumb
+   IDEA the carbon job book in the van: numbered job sheets moving across a board
+   PICTURE the six-station status rail with live counts, which also filters the list
+   COLOUR white ground, ink, cobalt #1f4fd8 lead, safety yellow #ffcf1a accent; night #0b1020
+   TYPE Schibsted Grotesk 800 titles + 400/600 text
+   LAYOUT laptop: title row, rail full width, list in two columns; phone: title, rail scrolls sideways, one column, bottom tab bar */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1020);--ink:light-dark(#101420,#e9ecf5);--mute:light-dark(#5b6275,#9aa3b8);--line:light-dark(#e3e6ee,#232a40);--card:light-dark(#f5f7fb,#131a30);--blue:light-dark(#1f4fd8,#6f92ff);--yel:#ffcf1a;--red:light-dark(#c62828,#ff7b7b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:20px max(5vw,16px) 12px;max-width:1240px;margin:0 auto}
+.top h1{font-size:clamp(28px,5vw,40px);line-height:1.05;letter-spacing:-.02em;font-weight:800;margin:0;flex:1}
+.bolt{display:inline-block;width:.7em;height:.9em;vertical-align:-.05em;margin-right:.2em}
+.tabs{display:flex;gap:4px;background:var(--card);border-radius:12px;padding:4px}
+.tabs button{border:0;background:none;padding:10px 16px;border-radius:9px;font-weight:600;min-height:44px}
+.tabs button[aria-pressed=true]{background:var(--bg);box-shadow:0 1px 3px rgb(0 0 0/.12)}
+.btn{border:0;border-radius:10px;padding:10px 16px;min-height:44px;font-weight:600;background:var(--blue);color:#fff}
+.btn.ghost{background:var(--card);color:var(--ink)}
+.btn.warn{background:var(--red);color:#fff}
+.btn.yel{background:var(--yel);color:#101420}
+</style>
+<header class="top">
+  <h1><svg class="bolt" viewBox="0 0 14 18" aria-hidden="true"><path d="M8 0 0 10h5l-2 8 9-11H7l1-7z" fill="#ffcf1a" stroke="#101420" stroke-width="1"/></svg>Jobs</h1>
+  <div class="tabs" role="group" aria-label="View">
+    <button id="tabJobs" aria-pressed="true">Jobs</button>
+    <button id="tabDiary" aria-pressed="false">Diary</button>
+    <button id="tabCust" aria-pressed="false">Customers</button>
+  </div>
+  <button class="btn ghost" id="instBtn" hidden>Install app</button>
+  <button class="btn" id="addBtn">+ New job</button>
+</header>
+
+<style>
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px) 96px}
+.rail{display:flex;gap:0;overflow-x:auto;scroll-snap-type:x proximity;padding:8px 0 18px;margin-bottom:8px}
+.st{flex:1 0 112px;scroll-snap-align:start;border:0;background:none;text-align:left;padding:0 6px 0 0;position:relative}
+.st .bar{height:10px;border-radius:5px;background:var(--line);margin-bottom:10px;position:relative}
+.st .bar::after{content:"";position:absolute;right:-4px;top:-3px;width:16px;height:16px;border-radius:50%;background:var(--bg);border:3px solid var(--line)}
+.st .n{display:block;font-size:clamp(26px,4vw,34px);font-weight:800;line-height:1;letter-spacing:-.02em}
+.st .l{display:block;color:var(--mute);font-size:14px;font-weight:600}
+.st[aria-pressed=true] .bar{background:var(--c)}
+.st[aria-pressed=true] .bar::after{border-color:var(--c)}
+.st[aria-pressed=true] .l{color:var(--ink)}
+.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.tools input{flex:1;min-width:180px;font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px}
+.tools .note{color:var(--mute);font-size:14px}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:12px}
+.card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:start;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:14px;padding:14px;width:100%}
+.card:hover{border-color:var(--blue)}
+.no{font-weight:800;font-size:14px;background:var(--card);border-radius:7px;padding:3px 7px;white-space:nowrap}
+.card h3{margin:0;font-size:17px;line-height:1.3}
+.card .meta{grid-column:2/4;color:var(--mute);font-size:14px}
+.chip{font-size:13px;font-weight:600;border-radius:99px;padding:3px 10px;white-space:nowrap;background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--ink);border:1px solid color-mix(in srgb,var(--c) 60%,transparent)}
+.val{font-weight:600;white-space:nowrap}
+.empty{border:2px dashed var(--line);border-radius:14px;padding:32px 20px;text-align:center;color:var(--mute)}
+.empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:6px}
+.msg{padding:12px 14px;border-radius:10px;background:var(--card);margin-bottom:14px}
+.wk{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 14px}
+.wk h2{margin:0 0 0 6px;font-size:20px;font-weight:800;letter-spacing:-.01em;flex:1;min-width:12em}
+.day{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:12px;padding:12px 0;border-top:1.5px solid var(--line)}
+.day.today .dn{color:var(--blue)}
+.day.today{border-top:3px solid var(--blue)}
+.dn{font-weight:800;line-height:1.05}
+.dn b{display:block;font-size:30px;letter-spacing:-.02em}
+.dn span{font-size:14px;color:var(--mute);font-weight:600}
+.day.today .dn span{color:var(--blue)}
+.dj{display:grid;gap:8px;align-content:start}
+.slot{display:grid;grid-template-columns:5.6em minmax(0,1fr);gap:10px;align-items:baseline;text-align:left;border:0;border-left:4px solid var(--c);background:var(--card);border-radius:8px;padding:10px 12px;width:100%}
+.slot .t{font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.slot h3{margin:0;font-size:16px;line-height:1.3}
+.slot p{margin:0;color:var(--mute);font-size:14px}
+.addday{justify-self:start;border:1.5px dashed var(--line);background:none;border-radius:8px;padding:6px 12px;min-height:40px;color:var(--mute);font-weight:600;font-size:14px}
+.addday:hover{border-color:var(--blue);color:var(--blue)}
+.mg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1.5px solid var(--line);border-left:1.5px solid var(--line)}
+.mh{font-size:13px;font-weight:600;color:var(--mute);padding:6px;border-right:1.5px solid var(--line);border-bottom:1.5px solid var(--line)}
+.mc{min-height:104px;padding:6px;border:0;border-right:1.5px solid var(--line);border-bottom:1.5px solid var(--line);background:var(--bg);text-align:left;display:flex;flex-direction:column;gap:3px;align-items:stretch}
+.mc:hover{background:var(--card)}
+.mc.out{background:var(--card);color:var(--mute)}
+.mc .d{font-weight:800;font-size:15px;line-height:1.2}
+.mc.today .d{background:var(--blue);color:#fff;border-radius:99px;align-self:flex-start;padding:0 7px}
+.mj{font-size:13px;line-height:1.25;border-left:3px solid var(--c);padding:1px 0 1px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.more{font-size:12px;color:var(--mute);font-weight:600}
+.dots{display:none;gap:3px;flex-wrap:wrap}
+.dots i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+@media(max-width:600px){.mc{min-height:58px;padding:4px}.mj,.more{display:none}.dots{display:flex}.mh{padding:4px;font-size:12px}}
+.nd{margin-top:24px}
+.nd h3{font-size:17px;margin:0 0 8px}
+.ccard{display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:14px;padding:14px}
+.ccard:hover{border-color:var(--blue)}
+.ccard h3{margin:0 0 2px;font-size:17px}
+.ccard p{margin:0;color:var(--mute);font-size:14px}
+</style>
+<main class="wrap">
+  <div id="msg"></div>
+  <section id="vJobs">
+    <div class="rail" id="rail" role="group" aria-label="Filter by status"></div>
+    <div class="tools">
+      <input id="q" type="search" placeholder="Search jobs, customers, postcodes" aria-label="Search jobs">
+      <span class="note" id="jcount"></span>
+    </div>
+    <div class="list" id="jobs"></div>
+  </section>
+  <section id="vDiary" hidden>
+    <div class="wk">
+      <button class="btn ghost" id="wPrev" aria-label="Previous week">‹</button>
+      <button class="btn ghost" id="wToday">This week</button>
+      <button class="btn ghost" id="wNext" aria-label="Next week">›</button>
+      <h2 id="wTitle"></h2>
+      <div class="tabs" role="group" aria-label="Diary view"><button id="dWeek" aria-pressed="true">Week</button><button id="dMonth" aria-pressed="false">Month</button></div>
+    </div>
+    <div id="days"></div>
+    <div id="month" hidden></div>
+    <div id="nodate"></div>
+  </section>
+  <section id="vCust" hidden>
+    <div class="tools">
+      <input id="cq" type="search" placeholder="Search customers" aria-label="Search customers">
+      <span class="note" id="ccount"></span>
+    </div>
+    <div class="list" id="custs"></div>
+  </section>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;background:rgb(10 14 30/.45);display:flex;align-items:flex-end;justify-content:center;z-index:9;padding:0}
+.ov[hidden]{display:none}
+.sheet{background:var(--bg);width:min(100%,640px);max-height:92%;overflow:auto;border-radius:18px 18px 0 0;padding:20px max(4vw,16px) calc(20px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 30px rgb(0 0 0/.2)}
+@media(min-width:700px){.ov{align-items:center}.sheet{border-radius:18px}}
+.sheet h2{font-size:26px;line-height:1.1;letter-spacing:-.02em;margin:0 0 14px;font-weight:800}
+.f{display:grid;gap:12px}
+.f label{display:grid;gap:4px;font-weight:600;font-size:14px}
+.f input,.f select,.f textarea{font-size:16px;font-weight:400;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px;width:100%}
+.f textarea{min-height:90px;resize:vertical}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media(max-width:480px){.two{grid-template-columns:minmax(0,1fr)}}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.acts .sp{flex:1}
+.dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 14px;margin:0 0 8px}
+.dl dt{color:var(--mute);font-size:14px}
+.dl dd{margin:0;overflow-wrap:anywhere}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 14px}
+.steps button{border:1.5px solid var(--line);background:var(--bg);border-radius:99px;padding:6px 12px;min-height:40px;font-size:14px;font-weight:600}
+.steps button[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
+.sub{font-size:15px;color:var(--mute);margin:-8px 0 12px}
+.err{color:var(--red);font-size:14px;min-height:1em}
+</style>
+<style>
+.jp{position:fixed;inset:0;z-index:6;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch}
+.jp[hidden]{display:none}
+.jpw{max-width:760px;margin:0 auto;padding:max(12px,env(safe-area-inset-top,0px)) max(4vw,16px) calc(32px + env(safe-area-inset-bottom,0px))}
+.jpbar{display:flex;align-items:center;gap:8px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:1}
+.jpbar .jno{font-weight:700;color:var(--mute);flex:1;text-align:right}
+.jph{font-size:clamp(26px,6vw,36px);line-height:1.1;letter-spacing:-.02em;font-weight:800;margin:6px 0 4px}
+.stbtn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:99px;padding:10px 18px;min-height:44px;font-weight:700;font-size:16px;background:var(--c);color:#fff;margin:8px 0 4px}
+.stbtn::after{content:"▾";font-size:13px;opacity:.85}
+.jc{background:var(--card);border-radius:14px;padding:16px;margin-top:14px}
+.jc h3{margin:0 0 8px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);display:flex;align-items:center;gap:8px}
+.jc h3 .sp{flex:1}
+.jc .big{font-size:22px;font-weight:800}
+.jc .btn.ghost{background:var(--bg)}
+.jc .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.vis{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.vis li{background:var(--bg);border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between;gap:10px}
+.vis li.past{opacity:.6}
+.money{display:grid;grid-template-columns:max-content max-content;gap:2px 18px}
+.money .tot{font-weight:800;font-size:20px}
+.stlist{display:grid;gap:8px}
+.stlist button{display:flex;align-items:center;gap:12px;border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:12px 14px;min-height:52px;font-size:17px;font-weight:600;text-align:left}
+.stlist button i{width:14px;height:14px;border-radius:50%;background:var(--c);flex:none}
+.stlist button[aria-pressed=true]{border-color:var(--c);box-shadow:inset 0 0 0 1.5px var(--c)}
+.stlist button[aria-pressed=true]::after{content:"✓";margin-left:auto;color:var(--c);font-weight:800}
+.sm{min-height:36px;padding:6px 12px;font-size:14px}
+</style>
+<div class="jp" id="jp" hidden role="region" aria-label="Job"></div>
+<div class="ov" id="ov" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+
+<script>
+{
+const ST=[
+ {k:"enquiry",l:"Enquiry",c:"#8a94ad"},
+ {k:"quoted",l:"Quoted",c:"#7c4dff"},
+ {k:"booked",l:"Booked",c:"#1f4fd8"},
+ {k:"done",l:"Done",c:"#0a9a6a"},
+ {k:"invoiced",l:"Invoiced",c:"#e0a100"},
+ {k:"paid",l:"Paid",c:"#3c4356"}
+];
+const S=Object.fromEntries(ST.map(s=>[s.k,s]));
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=v=>v===""||v==null||isNaN(+v)?"":"£"+(+v).toLocaleString("en-GB",{minimumFractionDigits:2,maximumFractionDigits:2});
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const fmtDate=s=>{if(!s)return"";const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})};
+const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+
+let db=null,jobs=[],custs=[],sites=[],view="jobs",filter="open",loaded={j:false,c:false};
+
+function msg(t){$("msg").innerHTML=t?`<div class="msg">${esc(t)}</div>`:""}
+function custName(id){return custs.find(c=>c.id===id)?.name||""}
+function siteOf(j){return j.siteId?sites.find(x=>x.id===j.siteId):null}
+function visitsOf(j){const v=Array.isArray(j.visits)&&j.visits.length?j.visits:(j.date?[{date:j.date,start:j.time||"",end:""}]:[]);return v.slice().sort((a,b)=>(a.date+(a.start||"")).localeCompare(b.date+(b.start||"")))}
+function vTime(v){return v.start?(v.start+(v.end?"–"+v.end:"")):"—"}
+function nextVisit(vs){const t=today();return vs.find(v=>v.date>=t)||vs[vs.length-1]||null}
+function siteText(j){const so=siteOf(j);return j.site||(so?siteLabel(so):"")}
+function siteLabel(x){return [x.name,x.addr].filter(Boolean).join(", ")}
+
+function renderRail(){
+  const live=jobs.filter(j=>!j.archived);
+  const cnt=k=>live.filter(j=>j.status===k).length;
+  const open=live.filter(j=>j.status!=="paid").length;
+  const arc=jobs.length-live.length;
+  $("rail").innerHTML=`<button class="st" style="--c:var(--ink)" data-f="open" aria-pressed="${filter==="open"}"><div class="bar"></div><span class="n">${open}</span><span class="l">All open</span></button>`+
+   ST.map(s=>`<button class="st" style="--c:${s.c}" data-f="${s.k}" aria-pressed="${filter===s.k}"><div class="bar"></div><span class="n">${cnt(s.k)}</span><span class="l">${s.l}</span></button>`).join("")+
+   (arc?`<button class="st" style="--c:var(--mute)" data-f="archived" aria-pressed="${filter==="archived"}"><div class="bar"></div><span class="n">${arc}</span><span class="l">Archived</span></button>`:"");
+}
+function jobMatches(j,q){
+  if(!q)return true;
+  const c=custs.find(x=>x.id===j.cust)||{};
+  return [j.no,j.title,siteText(j),j.notes,c.name,c.phone,c.addr].join(" ").toLowerCase().includes(q);
+}
+function renderJobs(){
+  renderRail();
+  const q=$("q").value.trim().toLowerCase();
+  let list=jobs.filter(j=>filter==="archived"?j.archived:!j.archived&&(filter==="open"?j.status!=="paid":j.status===filter)).filter(j=>jobMatches(j,q));
+  list.sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.n||0)-(a.n||0));
+  $("jcount").textContent=list.length+(list.length===1?" job":" jobs");
+  if(!loaded.j){$("jobs").innerHTML=`<div class="empty">Loading your jobs…</div>`;return}
+  if(!jobs.length){$("jobs").innerHTML=`<div class="empty"><b>No jobs yet</b>Tap “+ New job” to add your first one.</div>`;return}
+  if(!list.length){$("jobs").innerHTML=`<div class="empty"><b>Nothing here</b>No jobs match this filter or search.</div>`;return}
+  $("jobs").innerHTML=list.map(j=>{const s=S[j.status]||ST[0];return `<button class="card" data-j="${esc(j.id)}">
+    <span class="no">${esc(j.no)}</span><h3>${esc(j.title||"Untitled job")}</h3><span class="chip" style="--c:${s.c}">${s.l}</span>
+    <span class="meta">${esc(custName(j.cust)||"No customer")}${siteText(j)?" · "+esc(siteText(j)):""}${(()=>{const vs=visitsOf(j),nv=nextVisit(vs);return nv?" · "+esc(fmtDate(nv.date))+(nv.start?" "+esc(nv.start):"")+(vs.length>1?` (${vs.length} visits)`:""):""})()}${j.value?` · <span class="val">${esc(money(j.value))}</span>`:""}</span></button>`}).join("");
+}
+function renderCusts(){
+  const q=$("cq").value.trim().toLowerCase();
+  const list=custs.filter(c=>!q||[c.name,c.phone,c.email,c.addr].join(" ").toLowerCase().includes(q)).sort((a,b)=>(a.name||"").localeCompare(b.name||""));
+  $("ccount").textContent=list.length+(list.length===1?" customer":" customers");
+  if(!loaded.c){$("custs").innerHTML=`<div class="empty">Loading customers…</div>`;return}
+  if(!custs.length){$("custs").innerHTML=`<div class="empty"><b>No customers yet</b>Add one here, or while creating a job.</div>`;return}
+  $("custs").innerHTML=list.map(c=>{const n=jobs.filter(j=>j.cust===c.id).length;return `<button class="ccard" data-c="${esc(c.id)}"><h3>${esc(c.name)}</h3><p>${esc([c.phone,c.addr].filter(Boolean).join(" · "))}</p><p>${n} job${n===1?"":"s"}${(()=>{const k=sites.filter(x=>x.cust===c.id).length;return k?` · ${k} site${k===1?"":"s"}`:""})()}</p></button>`}).join("");
+}
+/* diary */
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const monday=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+let wk=monday(new Date());
+function slot(j,v){const s=S[j.status]||ST[0];const c=custs.find(x=>x.id===j.cust);
+  return `<button class="slot" style="--c:${s.c}" data-j="${esc(j.id)}"><span class="t">${esc(v?vTime(v):(j.time||"—"))}</span><span><h3>${esc(j.title||"Untitled job")}</h3><p>${esc([c&&c.name,siteText(j)||(c&&c.addr),s.l].filter(Boolean).join(" · "))}</p></span></button>`}
+let dmode="week",mon=new Date(new Date().getFullYear(),new Date().getMonth(),1);
+function onDay(k){const r=[];for(const j of jobs){for(const v of visitsOf(j))if(v.date===k)r.push({j,v})}return r.sort((a,b)=>(a.v.start||"99").localeCompare(b.v.start||"99"))}
+function renderMonth(){
+  $("wTitle").textContent=mon.toLocaleDateString("en-GB",{month:"long",year:"numeric"});
+  if(!loaded.j){$("month").innerHTML=`<div class="empty">Loading your diary…</div>`;return}
+  const t=today();const start=monday(mon);
+  const last=new Date(mon.getFullYear(),mon.getMonth()+1,0);
+  const cells=Math.ceil(((last-start)/864e5+1)/7)*7;
+  let h=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(d=>`<div class="mh">${d}</div>`).join("");
+  for(let i=0;i<cells;i++){
+    const d=new Date(start);d.setDate(d.getDate()+i);const k=iso(d);
+    const dj=onDay(k).map(x=>({...x.j,time:x.v.start}));
+    const out=d.getMonth()!==mon.getMonth();
+    h+=`<button class="mc${out?" out":""}${k===t?" today":""}" data-m="${k}" aria-label="${esc(d.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"}))}, ${dj.length} job${dj.length===1?"":"s"}"><span class="d">${d.getDate()}</span>`+
+      dj.slice(0,3).map(j=>`<span class="mj" style="--c:${(S[j.status]||ST[0]).c}">${esc((j.time?j.time+" ":"")+(j.title||"Job"))}</span>`).join("")+
+      (dj.length>3?`<span class="more">+${dj.length-3} more</span>`:"")+
+      `<span class="dots">${dj.map(j=>`<i style="--c:${(S[j.status]||ST[0]).c}"></i>`).join("")}</span></button>`;
+  }
+  $("month").innerHTML=`<div class="mg">${h}</div>`;
+}
+function renderDiary(){
+  const m=dmode==="month";
+  $("days").hidden=m;$("month").hidden=!m;
+  $("dWeek").setAttribute("aria-pressed",!m);$("dMonth").setAttribute("aria-pressed",m);
+  $("wToday").textContent=m?"This month":"This week";
+  $("wPrev").setAttribute("aria-label",m?"Previous month":"Previous week");$("wNext").setAttribute("aria-label",m?"Next month":"Next week");
+  if(m){renderMonth();}
+  const end=new Date(wk);end.setDate(end.getDate()+6);
+  const f=d=>d.toLocaleDateString("en-GB",{day:"numeric",month:"short"});
+  if(!m)$("wTitle").textContent=f(wk)+" – "+f(end)+" "+end.getFullYear();
+  if(!loaded.j){$("days").innerHTML=`<div class="empty">Loading your diary…</div>`;$("nodate").innerHTML="";return}
+  const t=today();let html="";
+  for(let i=0;i<7;i++){
+    const d=new Date(wk);d.setDate(d.getDate()+i);const k=iso(d);
+    const dj=onDay(k);
+    html+=`<div class="day${k===t?" today":""}"><div class="dn"><span>${d.toLocaleDateString("en-GB",{weekday:"short"})}${k===t?" · today":""}</span><b>${d.getDate()}</b></div><div class="dj">${dj.map(x=>slot(x.j,x.v)).join("")}<button class="addday" data-d="${k}">+ Book a job</button></div></div>`;
+  }
+  $("days").innerHTML=html;
+  const nd=jobs.filter(j=>j.status==="booked"&&!j.archived&&!visitsOf(j).length);
+  $("nodate").innerHTML=nd.length?`<div class="nd"><h3>Booked, no date yet (${nd.length})</h3><div class="dj">${nd.map(j=>slot(j)).join("")}</div></div>`:"";
+}
+function render(){view==="jobs"?renderJobs():view==="diary"?renderDiary():renderCusts();if(typeof jpId!=="undefined"&&jpId&&!$("jp").hidden)renderJP()}
+
+function setView(v){
+  view=v;$("vJobs").hidden=v!=="jobs";$("vCust").hidden=v!=="cust";$("vDiary").hidden=v!=="diary";
+  $("tabJobs").setAttribute("aria-pressed",v==="jobs");$("tabCust").setAttribute("aria-pressed",v==="cust");$("tabDiary").setAttribute("aria-pressed",v==="diary");
+  $("addBtn").textContent=v==="cust"?"+ New customer":"+ New job";render();
+}
+
+/* sheet */
+let lastFocus=null;
+function open(html){lastFocus=document.activeElement;$("sheet").innerHTML=html;$("ov").hidden=false;const f=$("sheet").querySelector("input,select,textarea,button");f&&f.focus()}
+function close(){$("ov").hidden=true;$("sheet").innerHTML="";lastFocus&&lastFocus.focus&&lastFocus.focus()}
+$("ov").addEventListener("click",e=>{if(e.target===$("ov"))close()});
+document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(!$("ov").hidden)close();else if(typeof jpId!=="undefined"&&jpId)closeJP()});
+
+function nextNo(){const m=jobs.reduce((a,j)=>Math.max(a,j.n||0),0)+1;return {n:m,no:"J-"+String(m).padStart(4,"0")}}
+
+function jobForm(j,preset){
+  const isNew=!j;j=j||Object.assign({status:"enquiry",date:"",time:"",cust:"",title:"",site:"",value:"",notes:""},preset||{});
+  const opts=custs.slice().sort((a,b)=>(a.name||"").localeCompare(b.name||"")).map(c=>`<option value="${esc(c.id)}"${c.id===j.cust?" selected":""}>${esc(c.name)}</option>`).join("");
+  open(`<h2>${isNew?"New job":"Edit "+esc(j.no)}</h2><form class="f" id="jf">
+   <label>What's the job?<input id="fTitle" required value="${esc(j.title)}" placeholder="e.g. Consumer unit change"></label>
+   <label>Customer<select id="fCust"><option value="">— Choose —</option>${opts}<option value="__new">+ New customer…</option></select></label>
+   <div id="newCust" hidden class="f"><div class="two"><label>Name<input id="ncName"></label><label>Phone<input id="ncPhone" inputmode="tel"></label></div><label>Address<input id="ncAddr"></label></div>
+   <label>Site<select id="fSite"></select></label>
+   <div id="newSite" hidden class="f"><div class="two"><label>Site name (optional)<input id="nsName" placeholder="e.g. Flat 4, Head office"></label><label>Site contact / access<input id="nsNotes" placeholder="e.g. key with concierge"></label></div><label>Site address and postcode<input id="nsAddr"></label></div>
+   <div class="two"><label>Status<select id="fStatus">${ST.map(s=>`<option value="${s.k}"${s.k===j.status?" selected":""}>${s.l}</option>`).join("")}</select></label>
+   <span></span></div>
+   <div class="f"><b style="font-size:14px">Visits</b><div id="vRows" class="f"></div><button type="button" class="addday" id="vAdd">+ Add visit</button></div>
+   <label>Value £ (ex VAT, optional)<input id="fVal" inputmode="decimal" value="${esc(j.value)}" placeholder="0.00"></label>
+   <label>Notes<textarea id="fNotes">${esc(j.notes)}</textarea></label>
+   <p class="err" id="ferr"></p>
+   <div class="acts"><button type="button" class="btn ghost" id="fCancel">Cancel</button><span class="sp"></span><button class="btn" type="submit">Save job</button></div></form>`);
+  const fillSites=()=>{const cid=$("fCust").value;const list=sites.filter(x=>x.cust===cid).sort((a,b)=>siteLabel(a).localeCompare(siteLabel(b)));
+    const cu=custs.find(x=>x.id===cid);
+    let o=`<option value="">${esc(cu&&cu.addr?"Customer's address: "+cu.addr:"Customer's address")}</option>`;
+    if(j.site&&!j.siteId&&j.cust===cid)o+=`<option value="__keep" selected>${esc(j.site)}</option>`;
+    o+=list.map(x=>`<option value="${esc(x.id)}"${x.id===j.siteId?" selected":""}>${esc(siteLabel(x))}</option>`).join("");
+    o+=`<option value="__new">+ New site…</option>`;$("fSite").innerHTML=o;$("newSite").hidden=true};
+  fillSites();
+  $("fSite").addEventListener("change",()=>{$("newSite").hidden=$("fSite").value!=="__new"});
+  const vRow=v=>`<div class="vr" style="display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) auto;gap:6px;align-items:end"><label>Date<input type="date" class="vd" value="${esc(v.date||"")}"></label><label>Start<input type="time" class="vs" value="${esc(v.start||"")}"></label><label>End<input type="time" class="ve" value="${esc(v.end||"")}"></label><button type="button" class="btn ghost vx" aria-label="Remove visit">✕</button></div>`;
+  const initV=visitsOf(j);$("vRows").innerHTML=(initV.length?initV:[{}]).map(vRow).join("");
+  $("vAdd").addEventListener("click",()=>{$("vRows").insertAdjacentHTML("beforeend",vRow({}))});
+  $("vRows").addEventListener("click",e=>{const x=e.target.closest(".vx");if(x)x.closest(".vr").remove()});
+  $("fCust").addEventListener("change",()=>{$("newCust").hidden=$("fCust").value!=="__new";fillSites()});
+  $("fCancel").addEventListener("click",close);
+  $("jf").addEventListener("submit",async e=>{
+    e.preventDefault();
+    let cust=$("fCust").value;
+    const v=$("fVal").value.trim().replace(/[£,]/g,"");
+    if(v&&isNaN(+v)){$("ferr").textContent="Value must be a number.";return}
+    try{
+      if(cust==="__new"){
+        const nm=$("ncName").value.trim();if(!nm){$("ferr").textContent="Give the new customer a name.";return}
+        cust="c"+rid();
+        await db.doc("customers/"+cust).set({name:nm,phone:$("ncPhone").value.trim(),email:"",addr:$("ncAddr").value.trim(),notes:"",created:today()});
+      }
+      let siteId=$("fSite").value,siteTxt="";
+      if(siteId==="__new"){const a=$("nsAddr").value.trim();if(!a){$("ferr").textContent="Give the new site an address.";return}
+        siteId="s"+rid();const sd={cust,name:$("nsName").value.trim(),addr:a,notes:$("nsNotes").value.trim(),created:today()};
+        await db.doc("sites/"+siteId).set(sd);siteTxt=siteLabel(sd)}
+      else if(siteId==="__keep"){siteId="";siteTxt=j.site}
+      else if(siteId){const so=sites.find(x=>x.id===siteId);siteTxt=so?siteLabel(so):""}
+      const id=isNew?"j"+rid():j.id;const num=isNew?nextNo():{n:j.n,no:j.no};
+      const doc={...j,n:num.n,no:num.no,title:$("fTitle").value.trim(),cust,siteId,site:siteTxt,status:$("fStatus").value,...(()=>{const vs=[...$("vRows").querySelectorAll(".vr")].map(r=>({date:r.querySelector(".vd").value,start:r.querySelector(".vs").value,end:r.querySelector(".ve").value})).filter(x=>x.date).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));const nv=nextVisit(vs);return {visits:vs,date:nv?nv.date:"",time:nv?nv.start:""}})(),value:v,notes:$("fNotes").value.trim(),created:j.created||today(),updated:new Date().toISOString()};delete doc.id;
+      await db.doc("jobs/"+id).set(doc);close();if(isNew)jobView(id);
+    }catch(err){$("ferr").textContent="Couldn't save: "+(err&&err.message||"try again")}
+  });
+}
+
+let jpId=null;
+function saveJob(j,patch){const o={...j,...patch,updated:new Date().toISOString()};delete o.id;return db.doc("jobs/"+j.id).set(o)}
+function jobView(id){
+  if(!jobs.find(x=>x.id===id))return;
+  if(!$("ov").hidden)close();
+  const was=!$("jp").hidden;jpId=id;renderJP();$("jp").hidden=false;$("jp").scrollTop=0;
+  if(!was){try{history.pushState({jp:id},"",location.pathname+location.search+"#job")}catch(e){}}
+  else{try{history.replaceState({jp:id},"",location.pathname+location.search+"#job")}catch(e){}}
+  const b=$("jpBack");b&&b.focus();
+}
+function closeJP(){if($("jp").hidden)return;if(history.state&&history.state.jp){history.back();return}hideJP()}
+function hideJP(){$("jp").hidden=true;$("jp").innerHTML="";jpId=null}
+addEventListener("popstate",()=>{if(!$("ov").hidden)close();if(!(history.state&&history.state.jp))hideJP();else if(history.state.jp!==jpId&&jobs.find(x=>x.id===history.state.jp)){jpId=history.state.jp;renderJP()}});
+function renderJP(){
+  const j=jobs.find(x=>x.id===jpId);if(!j){hideJP();return}
+  const c=custs.find(x=>x.id===j.cust);const s=S[j.status]||ST[0];const so=siteOf(j);
+  const where=(so&&siteLabel(so))||j.site||(c&&c.addr)||"";
+  const vs=visitsOf(j),t=today();
+  const ex=j.value===""||j.value==null||isNaN(+j.value)?null:+j.value;
+  const vat=ex==null?null:Math.round(ex*20)/100;
+  $("jp").innerHTML=`<div class="jpw">
+   <div class="jpbar"><button class="btn ghost" id="jpBack">← Back</button><span class="jno">${esc(j.no)}${j.archived?" · archived":""}</span></div>
+   <h1 class="jph">${esc(j.title||"Untitled job")}</h1>
+   <button class="stbtn" id="jpStatus" style="--c:${s.c}" aria-haspopup="dialog">${esc(s.l)}</button>
+   <section class="jc"><h3>Customer</h3>
+    ${c?`<div class="row"><button class="btn ghost sm" data-c="${esc(c.id)}">${esc(c.name)}</button>${c.phone?`<a class="btn ghost sm" href="tel:${esc(c.phone.replace(/\s/g,""))}">📞 ${esc(c.phone)}</a>`:""}</div>`:"<p style='margin:0'>No customer</p>"}
+    ${where?`<p style="margin:10px 0 0">${esc(where)} <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(where)}" target="_blank" rel="noopener">Map</a></p>`:""}
+    ${so&&so.notes?`<p style="margin:6px 0 0;color:var(--mute)">${esc(so.notes)}</p>`:""}
+   </section>
+   <section class="jc"><h3>Booking<span class="sp"></span><button class="btn sm" id="jpBook">${vs.length?"Change booking":"Book job"}</button></h3>
+    ${vs.length?`<ul class="vis">${vs.map(v=>`<li class="${v.date<t?"past":""}"><span>${esc(fmtDate(v.date))}</span><b>${esc(v.start?vTime(v):"Any time")}</b></li>`).join("")}</ul>`:`<p style="margin:0;color:var(--mute)">Not booked yet.</p>`}
+   </section>
+   <section class="jc"><h3>Price<span class="sp"></span><button class="btn sm" id="jpCost">${ex==null?"Add price":"Change price"}</button></h3>
+    ${ex==null?`<p style="margin:0;color:var(--mute)">No price yet.</p>`:`<div class="money"><span>Price ex VAT</span><span>${esc(money(ex))}</span><span>VAT 20%</span><span>${esc(money(vat))}</span><span class="tot">Total</span><span class="tot">${esc(money(ex+vat))}</span></div>`}
+   </section>
+   <section class="jc"><h3>Notes<span class="sp"></span><button class="btn ghost sm" id="jpNotes">Edit</button></h3>
+    <p style="margin:0;white-space:pre-wrap">${esc(j.notes||"—")}</p>
+   </section>
+   <p class="err" id="verr"></p>
+   <div class="acts"><button class="btn ghost" id="jpEdit">Edit job details</button>${j.archived?`<button class="btn ghost" id="vUnarc">Move to open</button>`:""}<span class="sp"></span><button class="btn warn" id="vDel">Delete</button></div>
+   <p class="sub" style="margin-top:14px">Created ${esc(fmtDate(j.created))}</p>
+  </div>`;
+  $("jpBack").addEventListener("click",closeJP);
+  $("jpStatus").addEventListener("click",()=>statusPicker(j));
+  $("jpBook").addEventListener("click",()=>bookForm(j));
+  $("jpCost").addEventListener("click",()=>costForm(j));
+  $("jpNotes").addEventListener("click",()=>notesForm(j));
+  $("jpEdit").addEventListener("click",()=>jobForm(j));
+  const ua=$("vUnarc");ua&&ua.addEventListener("click",async()=>{try{await saveJob(j,{archived:false})}catch(e){$("verr").textContent="Couldn't update."}});
+  $("vDel").addEventListener("click",()=>confirmBox(`Delete ${j.no}?`,"This removes the job for good.",async()=>{await db.doc("jobs/"+j.id).delete();closeJP()}));
+  const cb=$("jp").querySelector("[data-c]");cb&&cb.addEventListener("click",()=>custView(cb.dataset.c));
+}
+function statusPicker(j){
+  open(`<h2>Job status</h2><div class="stlist" role="group" aria-label="Status">${ST.map(x=>`<button style="--c:${x.c}" data-s="${x.k}" aria-pressed="${x.k===j.status}"><i></i>${x.l}</button>`).join("")}</div>
+   <p class="err" id="serr"></p><div class="acts"><span class="sp"></span><button class="btn ghost" id="sCancel">Cancel</button></div>`);
+  $("sCancel").addEventListener("click",close);
+  $("sheet").querySelectorAll("[data-s]").forEach(b=>b.addEventListener("click",async()=>{
+    try{await saveJob(j,{status:b.dataset.s});close()}catch(e){$("serr").textContent="Couldn't update status."}}));
+}
+function bookForm(j){
+  const vRow=v=>`<div class="vr" style="display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) auto;gap:6px;align-items:end"><label>Date<input type="date" class="vd" value="${esc(v.date||"")}"></label><label>Start<input type="time" class="vs" value="${esc(v.start||"")}"></label><label>End<input type="time" class="ve" value="${esc(v.end||"")}"></label><button type="button" class="btn ghost vx" aria-label="Remove visit">✕</button></div>`;
+  const vs=visitsOf(j);
+  open(`<h2>Book ${esc(j.no)}</h2><form class="f" id="bf"><p class="sub" style="margin:0">Add a visit for each day you'll be on site. End time is optional.</p>
+   <div id="vRows" class="f">${(vs.length?vs:[{date:today()}]).map(vRow).join("")}</div>
+   <button type="button" class="addday" id="vAdd">+ Add another day</button>
+   <p class="err" id="berr"></p>
+   <div class="acts"><button type="button" class="btn ghost" id="bCancel">Cancel</button><span class="sp"></span><button class="btn" type="submit">Save booking</button></div></form>`);
+  $("vAdd").addEventListener("click",()=>$("vRows").insertAdjacentHTML("beforeend",vRow({})));
+  $("vRows").addEventListener("click",e=>{const x=e.target.closest(".vx");if(x)x.closest(".vr").remove()});
+  $("bCancel").addEventListener("click",close);
+  $("bf").addEventListener("submit",async e=>{e.preventDefault();
+    const nv=[...$("vRows").querySelectorAll(".vr")].map(r=>({date:r.querySelector(".vd").value,start:r.querySelector(".vs").value,end:r.querySelector(".ve").value})).filter(x=>x.date).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+    const n=nextVisit(nv);const patch={visits:nv,date:n?n.date:"",time:n?n.start:""};
+    if(nv.length&&(j.status==="enquiry"||j.status==="quoted"))patch.status="booked";
+    try{await saveJob(j,patch);close()}catch(err){$("berr").textContent="Couldn't save: "+(err&&err.message||"try again")}});
+}
+function costForm(j){
+  const ex0=j.value===""||j.value==null||isNaN(+j.value)?"":(+j.value).toFixed(2);
+  open(`<h2>Price for ${esc(j.no)}</h2><form class="f" id="pf">
+   <div class="two"><label>Price ex VAT £<input id="pEx" inputmode="decimal" value="${esc(ex0)}" placeholder="0.00"></label>
+   <label>or total inc VAT £<input id="pInc" inputmode="decimal" value="${ex0===""?"":esc((Math.round(+ex0*120)/100).toFixed(2))}" placeholder="0.00"></label></div>
+   <p class="sub" style="margin:0" id="pVat"></p>
+   <p class="err" id="perr"></p>
+   <div class="acts"><button type="button" class="btn ghost" id="pCancel">Cancel</button>${ex0!==""?`<button type="button" class="btn ghost" id="pClear">Remove price</button>`:""}<span class="sp"></span><button class="btn" type="submit">Save price</button></div></form>`);
+  const num=v=>{v=String(v).trim().replace(/[£,\s]/g,"");return v===""?null:+v};
+  const show=()=>{const e=num($("pEx").value);$("pVat").textContent=e==null||isNaN(e)?"":`VAT ${money(Math.round(e*20)/100)} · total ${money(Math.round(e*120)/100)}`};
+  $("pEx").addEventListener("input",()=>{const e=num($("pEx").value);$("pInc").value=e==null||isNaN(e)?"":(Math.round(e*120)/100).toFixed(2);show()});
+  $("pInc").addEventListener("input",()=>{const i=num($("pInc").value);$("pEx").value=i==null||isNaN(i)?"":(Math.round(i/1.2*100)/100).toFixed(2);show()});
+  show();
+  $("pCancel").addEventListener("click",close);
+  const pc=$("pClear");pc&&pc.addEventListener("click",async()=>{try{await saveJob(j,{value:""});close()}catch(e){$("perr").textContent="Couldn't save."}});
+  $("pf").addEventListener("submit",async e=>{e.preventDefault();const v=num($("pEx").value);
+    if(v!=null&&(isNaN(v)||v<0)){$("perr").textContent="Enter the price as a number, like 450 or 450.00.";return}
+    try{await saveJob(j,{value:v==null?"":(Math.round(v*100)/100).toFixed(2)});close()}catch(err){$("perr").textContent="Couldn't save: "+(err&&err.message||"try again")}});
+}
+function notesForm(j){
+  open(`<h2>Notes</h2><form class="f" id="nf"><textarea id="nTxt" aria-label="Notes" style="min-height:180px">${esc(j.notes||"")}</textarea>
+   <p class="err" id="nerr"></p><div class="acts"><button type="button" class="btn ghost" id="nCancel">Cancel</button><span class="sp"></span><button class="btn" type="submit">Save notes</button></div></form>`);
+  $("nCancel").addEventListener("click",close);
+  $("nf").addEventListener("submit",async e=>{e.preventDefault();try{await saveJob(j,{notes:$("nTxt").value.trim()});close()}catch(err){$("nerr").textContent="Couldn't save."}});
+}
+
+function custForm(c){
+  const isNew=!c;c=c||{name:"",phone:"",email:"",addr:"",notes:""};
+  open(`<h2>${isNew?"New customer":"Edit customer"}</h2><form class="f" id="cf">
+   <label>Name<input id="cName" required value="${esc(c.name)}"></label>
+   <div class="two"><label>Phone<input id="cPhone" inputmode="tel" value="${esc(c.phone)}"></label><label>Email<input id="cEmail" type="email" value="${esc(c.email)}"></label></div>
+   <label>Address and postcode<input id="cAddr" value="${esc(c.addr)}"></label>
+   <label>Notes<textarea id="cNotes">${esc(c.notes)}</textarea></label>
+   <p class="err" id="cerr"></p>
+   <div class="acts"><button type="button" class="btn ghost" id="cCancel">Cancel</button><span class="sp"></span><button class="btn" type="submit">Save customer</button></div></form>`);
+  $("cCancel").addEventListener("click",close);
+  $("cf").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const id=isNew?"c"+rid():c.id;
+    try{const cd={...c,name:$("cName").value.trim(),phone:$("cPhone").value.trim(),email:$("cEmail").value.trim(),addr:$("cAddr").value.trim(),notes:$("cNotes").value.trim(),created:c.created||today()};delete cd.id;await db.doc("customers/"+id).set(cd);close()}
+    catch(err){$("cerr").textContent="Couldn't save: "+(err&&err.message||"try again")}
+  });
+}
+
+function custView(id){
+  const c=custs.find(x=>x.id===id);if(!c)return;
+  const cj=jobs.filter(j=>j.cust===id).sort((a,b)=>(b.n||0)-(a.n||0));
+  const cs=sites.filter(x=>x.cust===id).sort((a,b)=>siteLabel(a).localeCompare(siteLabel(b)));
+  open(`<h2>${esc(c.name)}</h2>
+   <dl class="dl">${c.phone?`<dt>Phone</dt><dd><a href="tel:${esc(c.phone.replace(/\s/g,""))}">${esc(c.phone)}</a></dd>`:""}
+   ${c.email?`<dt>Email</dt><dd>${esc(c.email)}</dd>`:""}
+   <dt>Address</dt><dd>${esc(c.addr||"—")}</dd>${c.notes?`<dt>Notes</dt><dd style="white-space:pre-wrap">${esc(c.notes)}</dd>`:""}</dl>
+   <h3 style="margin:16px 0 8px">Sites (${cs.length})</h3>
+   <div class="dj">${cs.map(x=>`<button class="slot" style="--c:var(--blue)" data-site="${esc(x.id)}"><span class="t"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M8 0a8 8 0 0 0-8 8c0 6 8 12 8 12s8-6 8-12a8 8 0 0 0-8-8z" fill="currentColor"/><circle cx="8" cy="8" r="3" fill="var(--card)"/></svg></span><span><h3>${esc(x.name||x.addr)}</h3><p>${esc([x.name?x.addr:"",x.notes].filter(Boolean).join(" · "))}</p></span></button>`).join("")}<button class="addday" id="cAddSite">+ Add site</button></div>
+   <h3 style="margin:16px 0 8px">Jobs (${cj.length})</h3>
+   <div class="list" style="grid-template-columns:minmax(0,1fr)">${cj.map(j=>{const s=S[j.status]||ST[0];return `<button class="card" data-j="${esc(j.id)}"><span class="no">${esc(j.no)}</span><h3>${esc(j.title)}</h3><span class="chip" style="--c:${s.c}">${s.l}</span></button>`}).join("")||`<div class="empty">No jobs for this customer yet.</div>`}</div>
+   <p class="err" id="cverr"></p>
+   <div class="acts"><button class="btn warn" id="cDel">Delete</button><span class="sp"></span><button class="btn ghost" id="cNewJob">+ Job</button><button class="btn" id="cEdit">Edit</button></div>`);
+  $("cEdit").addEventListener("click",()=>custForm(c));
+  $("cNewJob").addEventListener("click",()=>{jobForm();$("fCust").value=c.id;$("fCust").dispatchEvent(new Event("change"))});
+  $("cAddSite").addEventListener("click",()=>siteForm(null,c.id));
+  $("sheet").querySelectorAll("[data-site]").forEach(b=>b.addEventListener("click",()=>siteForm(sites.find(x=>x.id===b.dataset.site),c.id)));
+  $("cDel").addEventListener("click",()=>{if(cj.length){$("cverr").textContent="This customer has jobs. Delete or move those first.";return}
+    confirmBox(`Delete ${c.name}?`,"This removes the customer for good.",async()=>{await db.doc("customers/"+c.id).delete()})});
+  $("sheet").querySelectorAll("[data-j]").forEach(b=>b.addEventListener("click",()=>jobView(b.dataset.j)));
+}
+
+function siteForm(x,cid){
+  const isNew=!x;x=x||{name:"",addr:"",notes:""};
+  const used=isNew?0:jobs.filter(j=>j.siteId===x.id).length;
+  open(`<h2>${isNew?"New site":"Edit site"}</h2><p class="sub">${esc(custName(cid))}</p><form class="f" id="sf">
+   <label>Site name (optional)<input id="sName" value="${esc(x.name)}" placeholder="e.g. Flat 4, Head office"></label>
+   <label>Address and postcode<input id="sAddr" required value="${esc(x.addr)}"></label>
+   <label>Site contact / access notes<textarea id="sNotes">${esc(x.notes)}</textarea></label>
+   <p class="err" id="serr"></p>
+   <div class="acts">${isNew?"":`<button type="button" class="btn warn" id="sDel">Delete</button>`}<span class="sp"></span><button type="button" class="btn ghost" id="sBack">Back</button><button class="btn" type="submit">Save site</button></div></form>`);
+  $("sBack").addEventListener("click",()=>custView(cid));
+  const d=$("sDel");d&&d.addEventListener("click",()=>{if(used){$("serr").textContent=`${used} job${used===1?" uses":"s use"} this site. Change those first.`;return}
+    confirmBox("Delete this site?","This removes the site for good.",async()=>{await db.doc("sites/"+x.id).delete()})});
+  $("sf").addEventListener("submit",async e=>{e.preventDefault();
+    const id=isNew?"s"+rid():x.id;
+    const sd={cust:cid,name:$("sName").value.trim(),addr:$("sAddr").value.trim(),notes:$("sNotes").value.trim(),created:x.created||today()};
+    if(x.simproId)sd.simproId=x.simproId;
+    try{await db.doc("sites/"+id).set(sd);custView(cid)}catch(err){$("serr").textContent="Couldn't save: "+(err&&err.message||"try again")}});
+}
+function confirmBox(title,text,fn){
+  open(`<h2>${esc(title)}</h2><p>${esc(text)}</p><p class="err" id="xerr"></p><div class="acts"><button class="btn ghost" id="xNo">Cancel</button><span class="sp"></span><button class="btn warn" id="xYes">Delete</button></div>`);
+  $("xNo").addEventListener("click",close);
+  $("xYes").addEventListener("click",async()=>{try{await fn();close()}catch(e){$("xerr").textContent="Couldn't delete. Try again."}});
+}
+
+/* events */
+$("tabJobs").addEventListener("click",()=>setView("jobs"));
+$("tabCust").addEventListener("click",()=>setView("cust"));
+$("tabDiary").addEventListener("click",()=>setView("diary"));
+$("wPrev").addEventListener("click",()=>{if(dmode==="month")mon=new Date(mon.getFullYear(),mon.getMonth()-1,1);else wk.setDate(wk.getDate()-7);renderDiary()});
+$("wNext").addEventListener("click",()=>{if(dmode==="month")mon=new Date(mon.getFullYear(),mon.getMonth()+1,1);else wk.setDate(wk.getDate()+7);renderDiary()});
+$("wToday").addEventListener("click",()=>{const n=new Date();wk=monday(n);mon=new Date(n.getFullYear(),n.getMonth(),1);renderDiary()});
+$("dWeek").addEventListener("click",()=>{dmode="week";renderDiary()});
+$("dMonth").addEventListener("click",()=>{dmode="month";mon=new Date(wk.getFullYear(),wk.getMonth(),1);renderDiary()});
+$("month").addEventListener("click",e=>{const c=e.target.closest("[data-m]");if(!c)return;const [y,mo,d]=c.dataset.m.split("-").map(Number);wk=monday(new Date(y,mo-1,d));dmode="week";renderDiary()});
+$("vDiary").addEventListener("click",e=>{const j=e.target.closest("[data-j]");if(j){jobView(j.dataset.j);return}
+  const a=e.target.closest("[data-d]");if(a){if(!db){msg("Still connecting to your saved data…");return}jobForm(null,{date:a.dataset.d,status:"booked"})}});
+$("addBtn").addEventListener("click",()=>{if(!db){msg("Still connecting to your saved data…");return}view==="jobs"?jobForm():custForm()});
+$("rail").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(b){filter=b.dataset.f;renderJobs()}});
+$("q").addEventListener("input",renderJobs);
+$("cq").addEventListener("input",renderCusts);
+$("jobs").addEventListener("click",e=>{const b=e.target.closest("[data-j]");b&&jobView(b.dataset.j)});
+$("custs").addEventListener("click",e=>{const b=e.target.closest("[data-c]");b&&custView(b.dataset.c)});
+
+render();
+const timer=setTimeout(()=>{if(!loaded.j)msg("Your saved data is taking a while to load. Check your connection; it will appear as soon as it arrives.")},10000);
+(async()=>{
+  try{
+    const dk=window.claude&&window.claude.use?await window.claude.use("desktop"):null;
+    if(dk&&dk.install&&!dk.fs){
+      const st=await dk.install.state();const b=$("instBtn");
+      if(st==="available"){b.hidden=false;b.addEventListener("click",async()=>{try{await dk.install.request()}catch(e){}})}
+      else if(st==="installed"&&dk.install.open){b.textContent="Open app";b.hidden=false;b.addEventListener("click",()=>{try{dk.install.open()}catch(e){}})}
+    }
+  }catch(e){}
+})();
+(async()=>{
+  const api=window.claude&&window.claude.use?await window.claude.use("db"):null;
+  if(!api){clearTimeout(timer);msg("Saved data isn't available here. Open this page on claude.ai while signed in.");return}
+  db=api;
+  db.collection("jobs").onSnapshot(snap=>{jobs=snap.docs.map(d=>({...d.data(),id:d.id}));loaded.j=true;clearTimeout(timer);msg("");render()},err=>{clearTimeout(timer);msg("Couldn't load jobs: "+(err&&err.message||"error"))});
+  db.collection("sites").onSnapshot(snap=>{sites=snap.docs.map(d=>({...d.data(),id:d.id}));render()},err=>msg("Couldn't load sites: "+(err&&err.message||"error")));
+  db.collection("customers").onSnapshot(snap=>{custs=snap.docs.map(d=>({...d.data(),id:d.id}));loaded.c=true;render()},err=>msg("Couldn't load customers: "+(err&&err.message||"error")));
+})();
+}
+</script>
+</body>
+</html>
