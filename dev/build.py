@@ -56,9 +56,9 @@ rep('<header class="top">','''<style>
 store=open('dev/store.js').read()
 rep('<script>\n{','<script src="supabase.js"></script>\n<script>\n'+store+'\n</script>\n<script>\n{')
 # startup replacement
-start=s.index('render();\nconst timer=')
+start=s.index('setView(view);\nconst timer=')
 end=s.rindex('\n}\n</script>')
-s=s[:start]+'''render();
+s=s[:start]+'''setView(view);
 db=Store;
 Store.onChange=()=>{};
 db.collection("jobs").onSnapshot(snap=>{jobs=snap.docs.map(d=>({...d.data(),id:d.id}));loaded.j=true;render()});

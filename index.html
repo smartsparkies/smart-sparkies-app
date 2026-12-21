@@ -34,7 +34,7 @@ button{cursor:pointer}
 <body>
 <style>
 .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:20px max(5vw,16px) 12px;max-width:1240px;margin:0 auto}
-.top h1{font-size:clamp(28px,5vw,40px);line-height:1.05;letter-spacing:-.02em;font-weight:800;margin:0;flex:1}
+.top h1{font-size:clamp(26px,4.5vw,36px);line-height:1.05;letter-spacing:-.02em;font-weight:800;margin:0;flex:1}
 .bolt{display:inline-block;width:.7em;height:.9em;vertical-align:-.05em;margin-right:.2em}
 .tabs{display:flex;gap:4px;background:var(--card);border-radius:12px;padding:4px}
 .tabs button{border:0;background:none;padding:10px 16px;border-radius:9px;font-weight:600;min-height:44px}
@@ -44,6 +44,22 @@ button{cursor:pointer}
 .btn.warn{background:var(--red);color:#fff}
 .btn.yel{background:var(--yel);color:#101420}
 </style>
+<aside class="side" id="side" aria-label="Main menu">
+  <div class="brand"><svg class="bolt" viewBox="0 0 14 18" aria-hidden="true"><path d="M8 0 0 10h5l-2 8 9-11H7l1-7z" fill="#ffcf1a" stroke="#101420" stroke-width="1"/></svg>Smart Sparkies</div>
+  <nav class="nav" id="nav">
+    <button data-v="home"><i aria-hidden="true">⌂</i>Home</button>
+    <button data-v="cust"><i aria-hidden="true">☺</i>Customers</button>
+    <button data-v="sites"><i aria-hidden="true">⌖</i>Sites</button>
+    <button data-v="enq"><i aria-hidden="true">✉</i>Enquiries<b id="nEnq"></b></button>
+    <button data-v="quotes"><i aria-hidden="true">£</i>Quotes<b id="nQuo"></b></button>
+    <button data-v="jobs"><i aria-hidden="true">⚒</i>Jobs<b id="nJob"></b></button>
+    <button data-v="diary"><i aria-hidden="true">▦</i>Diary</button>
+    <button data-v="recur"><i aria-hidden="true">↻</i>Recurring jobs</button>
+    <button data-v="inv"><i aria-hidden="true">▤</i>Invoices<b id="nInv"></b></button>
+    <button data-v="stock"><i aria-hidden="true">▣</i>Stock</button>
+  </nav>
+</aside>
+<div class="scrim" id="scrim" hidden></div>
 <style>
 #syncBtn{font-size:14px;font-weight:600;white-space:nowrap}
 #syncBtn .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:#8a94ad;vertical-align:1px}
@@ -79,18 +95,50 @@ button{cursor:pointer}
   <button class="btn ghost" id="aClose" type="button">Close</button>
 </div></div>
 <header class="top">
-  <h1><svg class="bolt" viewBox="0 0 14 18" aria-hidden="true"><path d="M8 0 0 10h5l-2 8 9-11H7l1-7z" fill="#ffcf1a" stroke="#101420" stroke-width="1"/></svg>Jobs</h1>
-  <div class="tabs" role="group" aria-label="View">
-    <button id="tabJobs" aria-pressed="true">Jobs</button>
-    <button id="tabDiary" aria-pressed="false">Diary</button>
-    <button id="tabCust" aria-pressed="false">Customers</button>
-  </div>
+  <button class="btn ghost menu" id="menuBtn" aria-label="Open menu" aria-controls="side" aria-expanded="false">☰</button>
+  <h1 id="pageTitle">Home</h1>
   <button class="btn ghost" id="syncBtn" title="Account and sync">…</button>
   <button class="btn" id="addBtn">+ New job</button>
 </header>
 
 <style>
+.side{position:fixed;top:0;bottom:0;left:0;width:232px;background:#101420;color:#e9ecf5;z-index:20;display:flex;flex-direction:column;padding:max(16px,env(safe-area-inset-top,0px)) 10px 16px;overflow-y:auto;transition:transform .2s ease}
+.brand{display:flex;align-items:center;gap:6px;font-weight:800;font-size:19px;letter-spacing:-.01em;padding:6px 10px 18px}
+.brand .bolt{width:16px;height:20px;margin:0}
+.nav{display:grid;gap:2px}
+.nav button{display:flex;align-items:center;gap:12px;border:0;background:none;color:#c9cfdd;font-size:15.5px;font-weight:600;text-align:left;padding:11px 12px;border-radius:10px;min-height:44px}
+.nav button i{font-style:normal;width:20px;text-align:center;font-size:16px;opacity:.85}
+.nav button b{margin-left:auto;font-size:12px;background:#232a40;color:#e9ecf5;border-radius:99px;padding:1px 8px;min-width:22px;text-align:center}
+.nav button b:empty{display:none}
+.nav button:hover{background:#1b2236;color:#fff}
+.nav button[aria-current=page]{background:#ffcf1a;color:#101420}
+.nav button[aria-current=page] b{background:#101420;color:#fff}
+.scrim{position:fixed;inset:0;background:rgb(10 14 30/.45);z-index:19}
+.scrim[hidden]{display:none}
+.top .menu{display:none;font-size:20px;padding:8px 14px}
+body{padding-left:232px}
+.jp{left:232px}
+@media(max-width:899px){
+  #syncBtn{font-size:0;padding:10px 12px;min-width:44px}#syncBtn .dot{margin:0;width:11px;height:11px}
+  .top{gap:8px}
+  body{padding-left:0}.jp{left:0}
+  .side{transform:translateX(-100%);box-shadow:none}
+  .side.open{transform:none;box-shadow:8px 0 30px rgb(0 0 0/.3)}
+  .top .menu{display:inline-flex}
+}
+.dash{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:12px;margin-bottom:22px}
+@media(max-width:600px){.dash{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tile{padding:10px 12px}.tile .n{font-size:26px}.tile .s{font-size:13px}}
+.tile{display:grid;gap:2px;text-align:left;border:1.5px solid var(--line);border-top:5px solid var(--c);background:var(--bg);border-radius:14px;padding:14px}
+.tile:hover{border-color:var(--c)}
+.tile .n{font-size:30px;font-weight:800;line-height:1.1;letter-spacing:-.02em}
+.tile .l{font-weight:700}
+.tile .s{color:var(--mute);font-size:14px}
+.dh{font-size:18px;margin:6px 0 10px;font-weight:800}
+.dcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:22px}
+.soon{border:2px dashed var(--line);border-radius:14px;padding:36px 22px;color:var(--mute);max-width:640px}
+.soon b{display:block;color:var(--ink);font-size:20px;margin-bottom:6px}
 .wrap{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px) 96px}
+.rail[hidden]{display:none}
 .rail{display:flex;gap:0;overflow-x:auto;scroll-snap-type:x proximity;padding:8px 0 18px;margin-bottom:8px}
 .st{flex:1 0 112px;scroll-snap-align:start;border:0;background:none;text-align:left;padding:0 6px 0 0;position:relative}
 .st .bar{height:10px;border-radius:5px;background:var(--line);margin-bottom:10px;position:relative}
@@ -124,7 +172,7 @@ button{cursor:pointer}
 .dn span{font-size:14px;color:var(--mute);font-weight:600}
 .day.today .dn span{color:var(--blue)}
 .dj{display:grid;gap:8px;align-content:start}
-.slot{display:grid;grid-template-columns:5.6em minmax(0,1fr);gap:10px;align-items:baseline;text-align:left;border:0;border-left:4px solid var(--c);background:var(--card);border-radius:8px;padding:10px 12px;width:100%}
+.slot{display:grid;grid-template-columns:6.8em minmax(0,1fr);gap:10px;align-items:baseline;text-align:left;border:0;border-left:4px solid var(--c);background:var(--card);border-radius:8px;padding:10px 12px;width:100%}
 .slot .t{font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
 .slot h3{margin:0;font-size:16px;line-height:1.3}
 .slot p{margin:0;color:var(--mute);font-size:14px}
@@ -151,7 +199,16 @@ button{cursor:pointer}
 </style>
 <main class="wrap">
   <div id="msg"></div>
-  <section id="vJobs">
+  <section id="vHome" hidden><div id="home"></div></section>
+  <section id="vSites" hidden>
+    <div class="tools">
+      <input id="sq" type="search" placeholder="Search sites, addresses, postcodes, customers" aria-label="Search sites">
+      <span class="note" id="scount"></span>
+    </div>
+    <div class="list" id="siteList"></div>
+  </section>
+  <section id="vSoon" hidden><div class="soon" id="soon"></div></section>
+  <section id="vJobs" hidden>
     <div class="rail" id="rail" role="group" aria-label="Filter by status"></div>
     <div class="tools">
       <input id="q" type="search" placeholder="Search jobs, customers, postcodes" aria-label="Search jobs">
@@ -445,7 +502,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth
 const fmtDate=s=>{if(!s)return"";const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})};
 const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 
-let db=null,jobs=[],custs=[],sites=[],view="jobs",filter="open",loaded={j:false,c:false};
+let db=null,jobs=[],custs=[],sites=[],view=(()=>{try{return localStorage.getItem("ss_view")||"home"}catch(e){return "home"}})(),filter="open",loaded={j:false,c:false};
 
 function msg(t){$("msg").innerHTML=t?`<div class="msg">${esc(t)}</div>`:""}
 function custName(id){return custs.find(c=>c.id===id)?.name||""}
@@ -538,13 +595,70 @@ function renderDiary(){
   const nd=jobs.filter(j=>j.status==="booked"&&!j.archived&&!visitsOf(j).length);
   $("nodate").innerHTML=nd.length?`<div class="nd"><h3>Booked, no date yet (${nd.length})</h3><div class="dj">${nd.map(j=>slot(j)).join("")}</div></div>`:"";
 }
-function render(){view==="jobs"?renderJobs():view==="diary"?renderDiary():renderCusts();if(typeof jpId!=="undefined"&&jpId&&!$("jp").hidden)renderJP()}
-
-function setView(v){
-  view=v;$("vJobs").hidden=v!=="jobs";$("vCust").hidden=v!=="cust";$("vDiary").hidden=v!=="diary";
-  $("tabJobs").setAttribute("aria-pressed",v==="jobs");$("tabCust").setAttribute("aria-pressed",v==="cust");$("tabDiary").setAttribute("aria-pressed",v==="diary");
-  $("addBtn").textContent=v==="cust"?"+ New customer":"+ New job";render();
+const VIEWS={
+  home:{t:"Home",sec:"vHome",add:"job"},
+  cust:{t:"Customers",sec:"vCust",add:"cust"},
+  sites:{t:"Sites",sec:"vSites"},
+  enq:{t:"Enquiries",sec:"vJobs",add:"enquiry",only:"enquiry"},
+  quotes:{t:"Quotes",sec:"vJobs",add:"quoted",only:"quoted"},
+  jobs:{t:"Jobs",sec:"vJobs",add:"job"},
+  diary:{t:"Diary",sec:"vDiary",add:"job"},
+  recur:{t:"Recurring jobs",sec:"vSoon",soon:"Set up jobs that repeat, like yearly landlord checks, EICRs every 5 years or monthly maintenance, and have them appear in your diary automatically."},
+  inv:{t:"Invoices",sec:"vJobs",only:"invoiced"},
+  stock:{t:"Stock",sec:"vSoon",soon:"Keep track of the parts and cable you hold in the van and store, your supplier prices, and what gets used on each job."}
+};
+function renderNav(){
+  const live=jobs.filter(j=>!j.archived),n=k=>live.filter(j=>j.status===k).length;
+  const set=(id,v)=>{const e=$(id);if(e)e.textContent=v||""};
+  set("nEnq",n("enquiry"));set("nQuo",n("quoted"));set("nJob",n("booked")+n("done"));set("nInv",n("invoiced"));
+  document.querySelectorAll("#nav [data-v]").forEach(b=>{if(b.dataset.v===view)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
 }
+function renderSites(){
+  const q=$("sq").value.trim().toLowerCase();
+  const rows=sites.map(x=>({x,c:custs.find(c=>c.id===x.cust)})).filter(r=>!q||[r.x.name,r.x.addr,r.x.notes,r.c&&r.c.name].join(" ").toLowerCase().includes(q))
+    .sort((a,b)=>((a.c&&a.c.name)||"").localeCompare((b.c&&b.c.name)||"")||siteLabel(a.x).localeCompare(siteLabel(b.x)));
+  $("scount").textContent=rows.length+(rows.length===1?" site":" sites");
+  if(!sites.length){$("siteList").innerHTML=`<div class="empty"><b>No sites yet</b>Add sites from a customer's page.</div>`;return}
+  if(!rows.length){$("siteList").innerHTML=`<div class="empty"><b>Nothing here</b>No sites match your search.</div>`;return}
+  $("siteList").innerHTML=rows.slice(0,300).map(r=>{const n=jobs.filter(j=>j.siteId===r.x.id).length;
+    return `<button class="ccard" data-c="${esc(r.x.cust)}"><h3>${esc(siteLabel(r.x)||"Site")}</h3><p>${esc(r.c?r.c.name:"No customer")}</p><p>${n} job${n===1?"":"s"}${r.x.notes?" · "+esc(r.x.notes):""}</p></button>`}).join("")+(rows.length>300?`<p class="note">Showing the first 300. Search to narrow down.</p>`:"");
+}
+function renderHome(){
+  if(!loaded.j){$("home").innerHTML=`<div class="empty">Loading…</div>`;return}
+  const live=jobs.filter(j=>!j.archived),by=k=>live.filter(j=>j.status===k);
+  const sum=a=>a.reduce((t,j)=>t+(isNaN(+j.value)?0:+j.value||0),0);
+  const tile=(v,f,c,n,l,sub)=>`<button class="tile" data-go="${v}"${f?` data-f="${f}"`:""} style="--c:${c}"><span class="n">${n}</span><span class="l">${l}</span><span class="s">${sub||"&nbsp;"}</span></button>`;
+  const e=by("enquiry"),q=by("quoted"),b=by("booked"),d=by("done"),iv=by("invoiced");
+  const nodate=b.filter(j=>!visitsOf(j).length).length;
+  const t=today(),tm=(()=>{const x=new Date();x.setDate(x.getDate()+1);return iso(x)})();
+  const wkEnd=(()=>{const x=new Date();x.setDate(x.getDate()+7);return iso(x)})();
+  let week=0;for(const j of live)for(const v of visitsOf(j))if(v.date>=t&&v.date<wkEnd)week++;
+  const dayList=(k,label)=>{const dj=onDay(k);return `<div><h2 class="dh">${label}</h2><div class="dj">${dj.length?dj.map(x=>slot(x.j,x.v)).join(""):`<p class="note" style="margin:0;color:var(--mute)">Nothing booked.</p>`}</div></div>`};
+  $("home").innerHTML=`<div class="dash">
+    ${tile("enq","",S.enquiry.c,e.length,"Enquiries","to reply to")}
+    ${tile("quotes","",S.quoted.c,q.length,"Quotes out",q.length?money(sum(q))+" ex VAT":"")}
+    ${tile("jobs","booked",S.booked.c,b.length,"Booked",nodate?nodate+" without a date":"")}
+    ${tile("jobs","done",S.done.c,d.length,"Done, to invoice",d.length?money(sum(d))+" ex VAT":"")}
+    ${tile("inv","",S.invoiced.c,iv.length,"Awaiting payment",iv.length?money(sum(iv))+" ex VAT":"")}
+    ${tile("diary","","var(--ink)",week,"Visits next 7 days","")}
+  </div>
+  <div class="dcols">${dayList(t,"Today · "+fmtDate(t))}${dayList(tm,"Tomorrow · "+fmtDate(tm))}</div>`;
+}
+function render(){renderNav();const V=VIEWS[view]||VIEWS.home;
+  if(V.sec==="vJobs")renderJobs();else if(view==="diary")renderDiary();else if(view==="cust")renderCusts();else if(view==="sites")renderSites();else if(view==="home")renderHome();if(typeof jpId!=="undefined"&&jpId&&!$("jp").hidden)renderJP()}
+
+function setView(v,f){
+  if(!VIEWS[v])v="home";view=v;const V=VIEWS[v];
+  ["vHome","vCust","vSites","vJobs","vDiary","vSoon"].forEach(id=>$(id).hidden=id!==V.sec);
+  $("pageTitle").textContent=V.t;document.title=V.t+" · Smart Sparkies";
+  if(V.sec==="vJobs"){filter=V.only||f||"open";$("rail").hidden=!!V.only;$("q").value=""}
+  if(V.soon)$("soon").innerHTML=`<b>${esc(V.t)} is coming soon</b>${esc(V.soon)}`;
+  const a=V.add;$("addBtn").hidden=!a;
+  $("addBtn").textContent=a==="cust"?"+ New customer":a==="enquiry"?"+ New enquiry":a==="quoted"?"+ New quote":"+ New job";
+  try{localStorage.setItem("ss_view",v)}catch(e){}
+  menu(false);render();window.scrollTo(0,0);
+}
+function menu(on){$("side").classList.toggle("open",on);$("scrim").hidden=!on;$("menuBtn").setAttribute("aria-expanded",on)}
 
 /* sheet */
 let lastFocus=null;
@@ -558,7 +672,7 @@ function nextNo(){const m=jobs.reduce((a,j)=>Math.max(a,j.n||0),0)+1;return {n:m
 function jobForm(j,preset){
   const isNew=!j;j=j||Object.assign({status:"enquiry",date:"",time:"",cust:"",title:"",site:"",value:"",notes:""},preset||{});
   const opts=custs.slice().sort((a,b)=>(a.name||"").localeCompare(b.name||"")).map(c=>`<option value="${esc(c.id)}"${c.id===j.cust?" selected":""}>${esc(c.name)}</option>`).join("");
-  open(`<h2>${isNew?"New job":"Edit "+esc(j.no)}</h2><form class="f" id="jf">
+  open(`<h2>${isNew?(j.status==="enquiry"&&view==="enq"?"New enquiry":j.status==="quoted"&&view==="quotes"?"New quote":"New job"):"Edit "+esc(j.no)}</h2><form class="f" id="jf">
    <label>What's the job?<input id="fTitle" required value="${esc(j.title)}" placeholder="e.g. Consumer unit change"></label>
    <label>Customer<select id="fCust"><option value="">— Choose —</option>${opts}<option value="__new">+ New customer…</option></select></label>
    <div id="newCust" hidden class="f"><div class="two"><label>Name<input id="ncName"></label><label>Phone<input id="ncPhone" inputmode="tel"></label></div><label>Address<input id="ncAddr"></label></div>
@@ -777,9 +891,12 @@ function confirmBox(title,text,fn){
 }
 
 /* events */
-$("tabJobs").addEventListener("click",()=>setView("jobs"));
-$("tabCust").addEventListener("click",()=>setView("cust"));
-$("tabDiary").addEventListener("click",()=>setView("diary"));
+$("nav").addEventListener("click",e=>{const b=e.target.closest("[data-v]");if(b){if(jpId)hideJP();setView(b.dataset.v)}});
+$("menuBtn").addEventListener("click",()=>menu(!$("side").classList.contains("open")));
+$("scrim").addEventListener("click",()=>menu(false));
+$("home").addEventListener("click",e=>{const t=e.target.closest("[data-go]");if(t){setView(t.dataset.go,t.dataset.f);return}const j=e.target.closest("[data-j]");j&&jobView(j.dataset.j)});
+$("sq").addEventListener("input",renderSites);
+$("siteList").addEventListener("click",e=>{const b=e.target.closest("[data-c]");b&&custView(b.dataset.c)});
 $("wPrev").addEventListener("click",()=>{if(dmode==="month")mon=new Date(mon.getFullYear(),mon.getMonth()-1,1);else wk.setDate(wk.getDate()-7);renderDiary()});
 $("wNext").addEventListener("click",()=>{if(dmode==="month")mon=new Date(mon.getFullYear(),mon.getMonth()+1,1);else wk.setDate(wk.getDate()+7);renderDiary()});
 $("wToday").addEventListener("click",()=>{const n=new Date();wk=monday(n);mon=new Date(n.getFullYear(),n.getMonth(),1);renderDiary()});
@@ -788,14 +905,14 @@ $("dMonth").addEventListener("click",()=>{dmode="month";mon=new Date(wk.getFullY
 $("month").addEventListener("click",e=>{const c=e.target.closest("[data-m]");if(!c)return;const [y,mo,d]=c.dataset.m.split("-").map(Number);wk=monday(new Date(y,mo-1,d));dmode="week";renderDiary()});
 $("vDiary").addEventListener("click",e=>{const j=e.target.closest("[data-j]");if(j){jobView(j.dataset.j);return}
   const a=e.target.closest("[data-d]");if(a){jobForm(null,{date:a.dataset.d,status:"booked"})}});
-$("addBtn").addEventListener("click",()=>{view==="jobs"?jobForm():custForm()});
+$("addBtn").addEventListener("click",()=>{const a=(VIEWS[view]||{}).add;a==="cust"?custForm():a==="enquiry"||a==="quoted"?jobForm(null,{status:a}):jobForm()});
 $("rail").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(b){filter=b.dataset.f;renderJobs()}});
 $("q").addEventListener("input",renderJobs);
 $("cq").addEventListener("input",renderCusts);
 $("jobs").addEventListener("click",e=>{const b=e.target.closest("[data-j]");b&&jobView(b.dataset.j)});
 $("custs").addEventListener("click",e=>{const b=e.target.closest("[data-c]");b&&custView(b.dataset.c)});
 
-render();
+setView(view);
 db=Store;
 Store.onChange=()=>{};
 db.collection("jobs").onSnapshot(snap=>{jobs=snap.docs.map(d=>({...d.data(),id:d.id}));loaded.j=true;render()});
