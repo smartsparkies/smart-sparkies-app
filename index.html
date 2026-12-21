@@ -115,6 +115,8 @@ button{cursor:pointer}
 .nav button[aria-current=page] b{background:#101420;color:#fff}
 .scrim{position:fixed;inset:0;background:rgb(10 14 30/.45);z-index:19}
 .scrim[hidden]{display:none}
+.top h1{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:480px){.top h1{font-size:24px}.top .al{display:none}}
 .top .menu{display:none;font-size:20px;padding:8px 14px}
 body{padding-left:232px}
 .jp{left:232px}
@@ -173,6 +175,7 @@ body{padding-left:232px}
 .day.today .dn span{color:var(--blue)}
 .dj{display:grid;gap:8px;align-content:start}
 .slot{display:grid;grid-template-columns:6.8em minmax(0,1fr);gap:10px;align-items:baseline;text-align:left;border:0;border-left:4px solid var(--c);background:var(--card);border-radius:8px;padding:10px 12px;width:100%}
+.slot>span{display:block;text-align:left}
 .slot .t{font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
 .slot h3{margin:0;font-size:16px;line-height:1.3}
 .slot p{margin:0;color:var(--mute);font-size:14px}
@@ -242,6 +245,9 @@ body{padding-left:232px}
 .ov[hidden]{display:none}
 .sheet{background:var(--bg);width:min(100%,640px);max-height:92%;overflow:auto;border-radius:18px 18px 0 0;padding:20px max(4vw,16px) calc(20px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 30px rgb(0 0 0/.2)}
 @media(min-width:700px){.ov{align-items:center}.sheet{border-radius:18px}}
+.shead{display:flex;align-items:flex-start;gap:12px;justify-content:space-between;margin-bottom:6px}
+.shead h2{margin:0 0 8px}
+.shead .btn{flex:none}
 .sheet h2{font-size:26px;line-height:1.1;letter-spacing:-.02em;margin:0 0 14px;font-weight:800}
 .f{display:grid;gap:12px}
 .f label{display:grid;gap:4px;font-weight:600;font-size:14px}
@@ -654,7 +660,7 @@ function setView(v,f){
   if(V.sec==="vJobs"){filter=V.only||f||"open";$("rail").hidden=!!V.only;$("q").value=""}
   if(V.soon)$("soon").innerHTML=`<b>${esc(V.t)} is coming soon</b>${esc(V.soon)}`;
   const a=V.add;$("addBtn").hidden=!a;
-  $("addBtn").textContent=a==="cust"?"+ New customer":a==="enquiry"?"+ New enquiry":a==="quoted"?"+ New quote":"+ New job";
+  $("addBtn").innerHTML="+ New<span class=\"al\"> "+(a==="cust"?"customer":a==="enquiry"?"enquiry":a==="quoted"?"quote":"job")+"</span>";
   try{localStorage.setItem("ss_view",v)}catch(e){}
   menu(false);render();window.scrollTo(0,0);
 }
@@ -847,7 +853,8 @@ function custView(id){
   const c=custs.find(x=>x.id===id);if(!c)return;
   const cj=jobs.filter(j=>j.cust===id).sort((a,b)=>(b.n||0)-(a.n||0));
   const cs=sites.filter(x=>x.cust===id).sort((a,b)=>siteLabel(a).localeCompare(siteLabel(b)));
-  open(`<h2>${esc(c.name)}</h2>
+  open(`<div class="shead"><h2>${esc(c.name)}</h2><button class="btn warn sm" id="cDel">Delete customer</button></div>
+   <p class="err" id="cverr"></p>
    <dl class="dl">${c.phone?`<dt>Phone</dt><dd><a href="tel:${esc(c.phone.replace(/\s/g,""))}">${esc(c.phone)}</a></dd>`:""}
    ${c.email?`<dt>Email</dt><dd>${esc(c.email)}</dd>`:""}
    <dt>Address</dt><dd>${esc(c.addr||"—")}</dd>${c.notes?`<dt>Notes</dt><dd style="white-space:pre-wrap">${esc(c.notes)}</dd>`:""}</dl>
@@ -855,14 +862,16 @@ function custView(id){
    <div class="dj">${cs.map(x=>`<button class="slot" style="--c:var(--blue)" data-site="${esc(x.id)}"><span class="t"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M8 0a8 8 0 0 0-8 8c0 6 8 12 8 12s8-6 8-12a8 8 0 0 0-8-8z" fill="currentColor"/><circle cx="8" cy="8" r="3" fill="var(--card)"/></svg></span><span><h3>${esc(x.name||x.addr)}</h3><p>${esc([x.name?x.addr:"",x.notes].filter(Boolean).join(" · "))}</p></span></button>`).join("")}<button class="addday" id="cAddSite">+ Add site</button></div>
    <h3 style="margin:16px 0 8px">Jobs (${cj.length})</h3>
    <div class="list" style="grid-template-columns:minmax(0,1fr)">${cj.map(j=>{const s=S[j.status]||ST[0];return `<button class="card" data-j="${esc(j.id)}"><span class="no">${esc(j.no)}</span><h3>${esc(j.title)}</h3><span class="chip" style="--c:${s.c}">${s.l}</span></button>`}).join("")||`<div class="empty">No jobs for this customer yet.</div>`}</div>
-   <p class="err" id="cverr"></p>
-   <div class="acts"><button class="btn warn" id="cDel">Delete</button><span class="sp"></span><button class="btn ghost" id="cNewJob">+ Job</button><button class="btn" id="cEdit">Edit</button></div>`);
+   <div class="acts"><button class="btn ghost" id="cNewJob">+ Job</button><button class="btn" id="cEdit">Edit</button><span class="sp"></span><button class="btn ghost" id="cClose">Close</button></div>`);
+  $("cClose").addEventListener("click",close);
   $("cEdit").addEventListener("click",()=>custForm(c));
   $("cNewJob").addEventListener("click",()=>{jobForm();$("fCust").value=c.id;$("fCust").dispatchEvent(new Event("change"))});
   $("cAddSite").addEventListener("click",()=>siteForm(null,c.id));
   $("sheet").querySelectorAll("[data-site]").forEach(b=>b.addEventListener("click",()=>siteForm(sites.find(x=>x.id===b.dataset.site),c.id)));
-  $("cDel").addEventListener("click",()=>{if(cj.length){$("cverr").textContent="This customer has jobs. Delete or move those first.";return}
-    confirmBox(`Delete ${c.name}?`,"This removes the customer for good.",async()=>{await db.doc("customers/"+c.id).delete()})});
+  $("cDel").addEventListener("click",()=>{if(cj.length){$("cverr").textContent=`${c.name} has ${cj.length} job${cj.length===1?"":"s"}. Delete those jobs first, then you can delete the customer.`;return}
+    confirmBox(`Delete ${c.name}?`,`Are you sure? This permanently removes ${c.name}${cs.length?` and their ${cs.length} site${cs.length===1?"":"s"}`:""}. It can't be undone.`,
+      async()=>{for(const x of cs)await db.doc("sites/"+x.id).delete();await db.doc("customers/"+c.id).delete()},
+      ()=>custView(c.id),"Yes, delete customer")});
   $("sheet").querySelectorAll("[data-j]").forEach(b=>b.addEventListener("click",()=>jobView(b.dataset.j)));
 }
 
@@ -884,9 +893,9 @@ function siteForm(x,cid){
     if(x.simproId)sd.simproId=x.simproId;
     try{await db.doc("sites/"+id).set(sd);custView(cid)}catch(err){$("serr").textContent="Couldn't save: "+(err&&err.message||"try again")}});
 }
-function confirmBox(title,text,fn){
-  open(`<h2>${esc(title)}</h2><p>${esc(text)}</p><p class="err" id="xerr"></p><div class="acts"><button class="btn ghost" id="xNo">Cancel</button><span class="sp"></span><button class="btn warn" id="xYes">Delete</button></div>`);
-  $("xNo").addEventListener("click",close);
+function confirmBox(title,text,fn,onCancel,yes){
+  open(`<h2>${esc(title)}</h2><p>${esc(text)}</p><p class="err" id="xerr"></p><div class="acts"><button class="btn ghost" id="xNo">Cancel</button><span class="sp"></span><button class="btn warn" id="xYes">${esc(yes||"Delete")}</button></div>`);
+  $("xNo").addEventListener("click",()=>onCancel?onCancel():close());
   $("xYes").addEventListener("click",async()=>{try{await fn();close()}catch(e){$("xerr").textContent="Couldn't delete. Try again."}});
 }
 
