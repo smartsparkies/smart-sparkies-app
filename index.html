@@ -57,6 +57,7 @@ button{cursor:pointer}
     <button data-v="recur"><i aria-hidden="true">↻</i>Recurring jobs</button>
     <button data-v="inv"><i aria-hidden="true">▤</i>Invoices<b id="nInv"></b></button>
     <button data-v="stock"><i aria-hidden="true">▣</i>Stock</button>
+    <button data-v="emp"><i aria-hidden="true">☻</i>Employees</button>
   </nav>
 </aside>
 <div class="scrim" id="scrim" hidden></div>
@@ -624,6 +625,7 @@ const VIEWS={
   diary:{t:"Diary",sec:"vDiary",add:"job"},
   recur:{t:"Recurring jobs",sec:"vSoon",soon:"Set up jobs that repeat, like yearly landlord checks, EICRs every 5 years or monthly maintenance, and have them appear in your diary automatically."},
   inv:{t:"Invoices",sec:"vJobs",only:"invoiced"},
+  emp:{t:"Employees",sec:"vSoon",soon:"Add the people who work with you, such as employees, apprentices and subcontractors, with their contact details. Give them their own login, assign jobs to them, and choose what they can see. For example, a subcontractor sees only their own jobs, with no prices."},
   stock:{t:"Stock",sec:"vSoon",soon:"Keep track of the parts and cable you hold in the van and store, your supplier prices, and what gets used on each job."}
 };
 function renderNav(){
