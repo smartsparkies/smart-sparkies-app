@@ -65,6 +65,7 @@ button{cursor:pointer}
   <label id="gPwL">Password<input id="gPw" type="password" autocomplete="current-password" required minlength="8"></label>
   <button class="btn" id="gIn" type="submit">Sign in</button>
   <button class="btn ghost" id="gUp" type="button">Create account</button>
+  <button class="btn ghost" id="gForgot" type="button">Forgot password?</button>
   <button class="btn ghost" id="gOut" type="button" hidden>Sign out</button>
   <p id="gErr" role="alert" style="color:#d23"></p>
 </form></div>
@@ -323,10 +324,13 @@ const Store=(()=>{
   /* ---------- sign in ---------- */
   function gate(mode,text){
     const G=g("gate");
-    if(!mode){G.hidden=true;return}
+    if(!mode){G.hidden=true;G.dataset.mode="";return}
     G.hidden=false;g("gText").textContent=text||"Sign in to your job book.";g("gErr").textContent="";
-    const wait=mode==="wait";
-    ["gEmail","gIn","gUp"].forEach(i=>g(i).hidden=wait);g("gPwL").hidden=wait;g("gEmail").closest("label").hidden=wait;
+    const wait=mode==="wait",reset=mode==="reset";G.dataset.mode=mode;
+    g("gEmail").closest("label").hidden=wait||reset;g("gPwL").hidden=wait;
+    g("gUp").hidden=wait||reset;g("gForgot").hidden=wait||reset;g("gIn").hidden=wait;
+    g("gIn").textContent=reset?"Save new password":"Sign in";
+    g("gPw").autocomplete=reset?"new-password":"current-password";g("gPw").value="";
     g("gOut").hidden=!wait;
   }
   async function loadProfile(){
@@ -345,7 +349,15 @@ const Store=(()=>{
   }
 
   function wire(){
-    g("gForm").addEventListener("submit",async e=>{e.preventDefault();g("gErr").textContent="Signing in…";
+    g("gForm").addEventListener("submit",async e=>{e.preventDefault();
+      if(g("gate").dataset.mode==="reset"){
+        if(g("gPw").value.length<8){g("gErr").textContent="Use at least 8 characters.";return}
+        g("gErr").textContent="Saving…";
+        const {error}=await sb.auth.updateUser({password:g("gPw").value});
+        if(error){g("gErr").textContent=error.message;return}
+        g("gErr").textContent="";const {data:d}=await sb.auth.getSession();await onSession(d.session);return;
+      }
+      g("gErr").textContent="Signing in…";
       const {error}=await sb.auth.signInWithPassword({email:g("gEmail").value.trim(),password:g("gPw").value});
       g("gErr").textContent=error?(/confirm/i.test(error.message)?"Your email isn't confirmed yet. Ask Claude to confirm it.":error.message):""});
     g("gUp").addEventListener("click",async()=>{
@@ -356,6 +368,14 @@ const Store=(()=>{
       if(error){g("gErr").textContent=error.message;return}
       g("gErr").style.color="inherit";
       g("gErr").textContent=r.session?"Account created.":"Account created for "+email+". Tell Claude it's done so it can confirm it and give you access, then tap Sign in.";
+    });
+    g("gForgot").addEventListener("click",async()=>{
+      const email=g("gEmail").value.trim();
+      if(!email){g("gErr").textContent="Type your email above, then tap Forgot password.";return}
+      g("gErr").textContent="Sending…";
+      const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+      g("gErr").style.color="inherit";
+      g("gErr").textContent=error?error.message:"If that email has an account, a reset link is on its way. Open it on this device.";
     });
     const out=async()=>{try{await sb.auth.signOut()}catch(e){}me=null;localStorage.removeItem("ss_me");wipe();g("acct").hidden=true;gate("in")};
     g("gOut").addEventListener("click",out);g("aOut").addEventListener("click",out);
@@ -400,7 +420,7 @@ const Store=(()=>{
       wire();ui();
       if(!sb){lastErr="Couldn't load the sync library";ui();if(!me)gate("in","The app couldn't start. Connect to the internet and reopen it.");return}
       if(!me)gate("in");
-      sb.auth.onAuthStateChange((ev,s)=>{setTimeout(()=>{if(ev==="SIGNED_OUT"){session=null;ui();return}if(ev==="TOKEN_REFRESHED"){session=s;return}onSession(s)},0)});
+      sb.auth.onAuthStateChange((ev,s)=>{setTimeout(()=>{if(ev==="PASSWORD_RECOVERY"){session=s;gate("reset","Choose a new password for "+(s&&s.user?s.user.email:"your account")+".");return}if(g("gate").dataset.mode==="reset")return;if(ev==="SIGNED_OUT"){session=null;ui();return}if(ev==="TOKEN_REFRESHED"){session=s;return}onSession(s)},0)});
       if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
     }
   };

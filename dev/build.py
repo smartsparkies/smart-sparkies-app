@@ -38,6 +38,7 @@ rep('<header class="top">','''<style>
   <label id="gPwL">Password<input id="gPw" type="password" autocomplete="current-password" required minlength="8"></label>
   <button class="btn" id="gIn" type="submit">Sign in</button>
   <button class="btn ghost" id="gUp" type="button">Create account</button>
+  <button class="btn ghost" id="gForgot" type="button">Forgot password?</button>
   <button class="btn ghost" id="gOut" type="button" hidden>Sign out</button>
   <p id="gErr" role="alert" style="color:#d23"></p>
 </form></div>
