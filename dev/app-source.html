@@ -193,6 +193,8 @@ body.vdiary .wrap,body.vdiary .top{max-width:none;padding-left:20px;padding-righ
 .schedbar{display:flex;align-items:center;gap:12px;justify-content:space-between;background:#fff6cc;border:1.5px solid #ffcf1a;border-radius:12px;padding:10px 14px;margin:0 0 12px;color:#101420}
 .schedbar[hidden]{display:none}
 .schedbar div{display:grid}.schedbar span{font-size:14px;color:#5b6275}
+.wcol.sched .wb{cursor:pointer}
+.wcol.sched .addday{border-color:#e0a100;background:#fff6cc;color:#101420}
 .tslot.sel{box-shadow:0 0 0 2.5px #ffcf1a,0 0 0 1px var(--c);z-index:3}
 body.vdiary .tg-col{cursor:default}
 .tslot.preview{opacity:.75;border-style:dashed;pointer-events:none}
@@ -538,7 +540,14 @@ document.addEventListener("pointerdown",e=>{
   if(pj){e.preventDefault();const j=jobs.find(x=>x.id===pj.dataset.j);if(!j)return;
     TG.drag={kind:"new",j,x0:e.clientX,y0:e.clientY,moved:false,src:pj};}
 });
-document.addEventListener("pointermove",e=>{const D=TG.drag;if(!D)return;
+document.addEventListener("pointermove",e=>{const D=TG.drag;
+  if(!D&&schedFor&&TG.wide()&&view==="diary"&&dmode==="week"&&e.pointerType!=="touch"){const hit=!e.target.closest(".tslot")&&gridHit(e.clientX,e.clientY);
+    let g=document.getElementById("hoverSlot");
+    if(hit){const j=jobs.find(x=>x.id===schedFor);if(!g){g=document.createElement("div");g.id="hoverSlot";g.className="tslot preview"}
+      const st=Math.max(TG.H0*60,Math.min(TG.H1*60-60,Math.floor(hit.min/TG.SNAP)*TG.SNAP));if(g.parentNode!==hit.col)hit.col.appendChild(g);
+      g.style.cssText=`--c:#e0a100;top:${yOf(st)}px;height:${TG.PX}px;left:2px;width:calc(100% - 5px)`;g.innerHTML=`<span class="t">${fromMin(st)}–${fromMin(st+60)}</span><b>Click to book ${esc(j?j.no:"")}</b>`}
+    else if(g)g.remove();}
+  if(!D)return;
   if(!D.moved&&Math.hypot(e.clientX-D.x0,e.clientY-D.y0)<5)return;D.moved=true;autoScroll(e.clientY);
   if(D.kind==="new"){
     if(!D.ghost){D.ghost=document.createElement("div");D.ghost.className="pj ghost";D.ghost.innerHTML=D.src.innerHTML;D.ghost.style.setProperty("--c",D.src.style.getPropertyValue("--c"));document.body.appendChild(D.ghost)}
@@ -622,7 +631,7 @@ function scheduleJob(j){
 function endSchedule(back){const id=schedFor;schedFor=null;renderSchedBar();if(back&&id)jobView(id);else renderDiary()}
 function renderSchedBar(){const b=$("schedBar");const j=schedFor&&jobs.find(x=>x.id===schedFor);
   if(!j||view!=="diary"){b.hidden=true;if(!j)schedFor=null;return}
-  b.hidden=false;b.innerHTML=`<div><b>Scheduling ${esc(j.no)} - ${esc(j.title||"")}</b><span>${TG.wide()?"Click a time on the diary to book it. Drag to move or stretch.":"Tap “+ Book” on a day to book it."}</span></div><button class="btn" id="sbDone">Done</button>`;
+  b.hidden=false;b.innerHTML=`<div><b>Scheduling ${esc(j.no)} - ${esc(j.title||"")}</b><span>${TG.wide()?"Click a time on the diary to book it. Drag to move or stretch.":"Tap a day to book it."}</span></div><button class="btn" id="sbDone">Done</button>`;
   $("sbDone").addEventListener("click",()=>endSchedule(true));
 }
 function cslot(j,v){const s=S[j.status]||ST[0];const c=custs.find(x=>x.id===j.cust);const o=others(j);
@@ -666,7 +675,7 @@ function renderDiary(){
   for(let i=0;i<7;i++){
     const d=new Date(wk);d.setDate(d.getDate()+i);const k=iso(d);
     const dj=onDay(k);
-    html+=`<div class="wcol${k===t?" today":""}${i>4?" wkend":""}"><div class="wh"><span>${d.toLocaleDateString("en-GB",{weekday:"short"})}</span><b>${d.getDate()}</b></div><div class="wb">${dj.map(x=>cslot(x.j,x.v)).join("")}<button class="addday" data-d="${k}" aria-label="Book a job on ${esc(fmtDate(k))}">+ Book</button></div></div>`;
+    html+=`<div class="wcol${k===t?" today":""}${i>4?" wkend":""}${schedFor?" sched":""}" data-d="${k}"><div class="wh"><span>${d.toLocaleDateString("en-GB",{weekday:"short"})}</span><b>${d.getDate()}</b></div><div class="wb">${dj.map(x=>cslot(x.j,x.v)).join("")}<button class="addday" data-d="${k}" aria-label="Book a job on ${esc(fmtDate(k))}">${schedFor?"+ Book here":"+ Book"}</button></div></div>`;
   }
   $("days").innerHTML=`<div class="wgrid">${html}</div>`;fitWeek();
   const tc=$("days").querySelector(".wcol.today");if(tc&&innerWidth<900){const g=$("days").querySelector(".wgrid");g.scrollLeft=Math.max(0,tc.offsetLeft-g.offsetLeft-8)}
@@ -1189,7 +1198,7 @@ $("wToday").addEventListener("click",()=>{const n=new Date();wk=monday(n);mon=ne
 $("dWeek").addEventListener("click",()=>{dmode="week";renderDiary()});
 $("dMonth").addEventListener("click",()=>{dmode="month";mon=new Date(wk.getFullYear(),wk.getMonth(),1);renderDiary()});
 $("month").addEventListener("click",e=>{const c=e.target.closest("[data-m]");if(!c)return;const [y,mo,d]=c.dataset.m.split("-").map(Number);wk=monday(new Date(y,mo-1,d));dmode="week";renderDiary()});
-$("vDiary").addEventListener("click",e=>{const j=e.target.closest("[data-j]");if(j){jobView(j.dataset.j);return}
+$("vDiary").addEventListener("click",e=>{if(TG.wide()&&e.target.closest(".tg"))return;const j=e.target.closest("[data-j]");if(j){jobView(j.dataset.j);return}
   const a=e.target.closest("[data-d]");if(a){if(!db){msg("Still connecting to your saved data…");return}const sj=schedFor&&jobs.find(x=>x.id===schedFor);sj?addVisit(sj,a.dataset.d):bookDay(a.dataset.d)}});
 $("addBtn").addEventListener("click",()=>{if(!db){msg("Still connecting to your saved data…");return}const a=(VIEWS[view]||{}).add;a==="emp"?empForm():a==="cust"?custForm():a==="enquiry"||a==="quoted"?jobForm(null,{status:a}):jobForm()});
 $("rail").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(b){filter=b.dataset.f;renderJobs()}});
