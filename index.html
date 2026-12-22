@@ -674,6 +674,7 @@ function msg(t){$("msg").innerHTML=t?`<div class="msg">${esc(t)}</div>`:""}
 const isWorker=()=>typeof Store!=="undefined"&&Store.me&&Store.me.role==="worker";
 const KIND={employee:"Employee",apprentice:"Apprentice",subcontractor:"Subcontractor"};
 const OWNER="e_owner";
+try{if(location.hash==="#job"||(history.state&&history.state.jp))history.replaceState({},"",location.pathname+location.search)}catch(e){}
 const eids=j=>Array.isArray(j.employeeIds)?j.employeeIds:(j.employeeId?[j.employeeId]:[]);
 const others=j=>eids(j).filter(id=>id!==OWNER).map(empName).filter(Boolean);
 function empName(id){const e=emps.find(x=>x.id===id);return e?e.name:""}
@@ -894,7 +895,8 @@ let schedFor=null;
 function scheduleJob(j){
   schedFor=j.id;const nv=nextVisit(visitsOf(j));wk=monday(nv?new Date(nv.date+"T12:00"):new Date());dmode="week";
   if(!$("ov").hidden)close();
-  if(!$("jp").hidden){if(history.state&&history.state.jp){history.back();setTimeout(()=>setView("diary"),0)}else{hideJP();setView("diary")}}else setView("diary");
+  hideJP();try{if(history.state&&history.state.jp)history.replaceState({},"",location.pathname+location.search)}catch(e){}
+  setView("diary");
 }
 function endSchedule(back){const id=schedFor;schedFor=null;renderSchedBar();if(back&&id)jobView(id);else renderDiary()}
 function renderSchedBar(){const b=$("schedBar");const j=schedFor&&jobs.find(x=>x.id===schedFor);
@@ -1089,10 +1091,11 @@ let jpId=null;
 function saveJob(j,patch){const o={...j,...patch,updated:new Date().toISOString()};delete o.id;return db.doc("jobs/"+j.id).set(o)}
 function jobView(id){
   if(!jobs.find(x=>x.id===id))return;
+  if(typeof schedFor!=="undefined"&&schedFor){schedFor=null;try{renderSchedBar()}catch(e){}}
   if(!$("ov").hidden)close();
   const was=!$("jp").hidden;jpId=id;renderJP();$("jp").hidden=false;$("jp").scrollTop=0;
-  if(!was){try{history.pushState({jp:id},"",location.pathname+location.search+"#job")}catch(e){}}
-  else{try{history.replaceState({jp:id},"",location.pathname+location.search+"#job")}catch(e){}}
+  try{if(history.state&&history.state.jp)history.replaceState({jp:id},"",location.pathname+location.search+"#job");
+    else history.pushState({jp:id},"",location.pathname+location.search+"#job")}catch(e){}
   const b=$("jpBack");b&&b.focus();
 }
 function closeJP(){if($("jp").hidden)return;if(history.state&&history.state.jp){history.back();return}hideJP()}
