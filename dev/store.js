@@ -60,7 +60,9 @@ const Store=(()=>{
     if(!sb||!session||!navigator.onLine)return;
     for(const t of T){
       let since=ld("ss_since_"+t,"1970-01-01T00:00:00Z"),changed=false;
-      const {data:rows,error}=await sb.from(t).select("*").gt("updated_at",since).order("updated_at").limit(10000);
+      /* look back 5 minutes so changes saved around the same moment are never missed */
+      const back=new Date(new Date(since).getTime()-5*60000).toISOString();
+      const {data:rows,error}=await sb.from(t).select("*").gt("updated_at",since==="1970-01-01T00:00:00Z"?since:back).order("updated_at").limit(10000);
       if(error){if(!isNet(error))lastErr="Couldn't fetch "+t+" ("+error.message+")";ui();return}
       const pend=new Set(outbox.filter(x=>x.t===t).map(x=>x.id));
       for(const r of rows){
