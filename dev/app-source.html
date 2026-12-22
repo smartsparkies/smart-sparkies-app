@@ -371,6 +371,13 @@ body.vdiary .tg-col{cursor:default}
 .tscroll .pt{min-width:520px}
 .lt .ld{font-size:12px;color:var(--mute);margin-top:2px;line-height:1.35}
 .lt td{vertical-align:top}
+.ri{display:inline-flex;align-items:center;gap:2px;border:1.5px solid var(--line);border-radius:8px;padding:2px 6px;background:var(--bg)}
+.ri:focus-within{border-color:var(--blue)}
+.ri span{color:var(--mute);font-size:13px}
+.ri input{border:0;background:none;width:4.6em;text-align:right;font:inherit;font-size:14px;padding:4px 0;color:var(--ink)}
+.ri input:focus{outline:none}
+.lt td:nth-child(3) .ri input{width:3.2em}
+.rr{font-size:11px;min-height:22px}
 .fin h3{margin:16px 0 8px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
 .fin h3:first-child{margin-top:4px}
 .profit{font-size:30px;font-weight:800;margin:0;color:#0a9a6a}.profit.neg{color:var(--red)}.profit span{font-size:16px;color:var(--mute);font-weight:600}
@@ -847,12 +854,17 @@ function hideJP(){$("jp").hidden=true;$("jp").innerHTML="";jpId=null}
 addEventListener("popstate",()=>{if(!$("ov").hidden)close();if(!(history.state&&history.state.jp))hideJP();else if(history.state.jp!==jpId&&jobs.find(x=>x.id===history.state.jp)){jpId=history.state.jp;renderJP()}});
 const n2=v=>isNaN(+v)?0:+v||0;
 const hrs=h=>{h=Math.round(n2(h)*100)/100;return (h%1?h.toFixed(2).replace(/0$/,""):h)+"h"};
+/* hourly rates for a worker on this job: the job's own override, else their Employees rates */
+function rateFor(j,id){const e=emps.find(x=>x.id===id)||{};const o=(j.rates||{})[id]||{};
+  const cost=o.cost!=null&&o.cost!==""?n2(o.cost):n2(e.costRate);
+  const sell=o.sell!=null&&o.sell!==""?n2(o.sell):(e.chargeRate!==""&&e.chargeRate!=null?n2(e.chargeRate):cost);
+  return {cost,sell,custom:o.cost!=null&&o.cost!==""||o.sell!=null&&o.sell!==""}}
 function jobMoney(j){
   const ex=j.value===""||j.value==null||isNaN(+j.value)?null:+j.value;
   /* labour comes from the schedule: each booking's length x each worker on the job */
   const vs=visitsOf(j),ids=eids(j),lab=[];let untimed=0;
   for(const v of vs){const a=toMin(v.start),b=toMin(v.end);if(a==null||b==null||b<=a){untimed++;continue}
-    for(const id of ids){const e=emps.find(x=>x.id===id)||{};const h=(b-a)/60;const sell=e.chargeRate!==""&&e.chargeRate!=null?n2(e.chargeRate):n2(e.costRate);lab.push({id:v.date+id+a,emp:id,date:v.date,note:v.start+"–"+v.end,hours:h,cost:h*n2(e.costRate),charge:h*sell})}}
+    for(const id of ids){const r=rateFor(j,id);const h=(b-a)/60;lab.push({id:v.date+id+a,emp:id,date:v.date,note:v.start+"–"+v.end,hours:h,cost:h*r.cost,charge:h*r.sell})}}
   const labCost=lab.reduce((t,l)=>t+l.cost,0),labCharge=lab.reduce((t,l)=>t+l.charge,0),labHrs=lab.reduce((t,l)=>t+n2(l.hours),0);
   const parts=(j.parts||[]).map(p=>({...p,lc:n2(p.qty)*n2(p.cost),ls:n2(p.qty)*n2(p.sell!==""&&p.sell!=null?p.sell:p.cost)}));
   const partCost=parts.reduce((t,p)=>t+p.lc,0),partSell=parts.reduce((t,p)=>t+p.ls,0);
@@ -868,8 +880,9 @@ function renderJP(){
   const byEmp={};for(const l of M.lab){(byEmp[l.emp]=byEmp[l.emp]||[]).push(l)}
   const labourHtml=Object.keys(byEmp).length?`<div class="tscroll"><table class="pt lt"><thead><tr><th>Name</th>${w?"":`<th class="r">Cost/hr</th><th class="r">Markup</th><th class="r">Sell/hr</th>`}<th class="r">Hours</th>${w?"":`<th class="r">Total to bill</th>`}</tr></thead><tbody>
       ${Object.entries(byEmp).map(([id,ls])=>{const e=emps.find(x=>x.id===id)||{};const h=ls.reduce((t,l)=>t+n2(l.hours),0),bill=ls.reduce((t,l)=>t+l.charge,0);
-        const cr=n2(e.costRate),sr=e.chargeRate!==""&&e.chargeRate!=null?n2(e.chargeRate):cr;const mk=cr?Math.round((sr-cr)/cr*100):null;
-        return `<tr><td><b>${esc(e.name||"Someone")}</b><div class="ld">${ls.map(l=>esc(fmtDate(l.date))+" "+esc(l.note)).join("<br>")}</div></td>${w?"":`<td class="r">${cr?esc(money(cr)):"—"}</td><td class="r">${mk==null?"—":mk+"%"}</td><td class="r">${sr?esc(money(sr)):"—"}</td>`}<td class="r">${hrs(h)}</td>${w?"":`<td class="r"><b>${esc(money(bill))}</b></td>`}</tr>`}).join("")}</tbody>
+        const R=rateFor(j,id),cr=R.cost,sr=R.sell;const mk=cr?Math.round((sr-cr)/cr*1000)/10:null;
+        const inp=(k,v,pre,suf)=>`<label class="ri"><span>${pre}</span><input data-re="${esc(id)}" data-k="${k}" inputmode="decimal" value="${v==null||v===""?"":esc(v)}" aria-label="${esc((e.name||"")+" "+k)}"><span>${suf}</span></label>`;
+        return `<tr><td><b>${esc(e.name||"Someone")}</b>${R.custom&&!w?` <button class="x rr" data-rr="${esc(id)}" title="Go back to the rates in Employees">↺ reset</button>`:""}<div class="ld">${ls.map(l=>esc(fmtDate(l.date))+" "+esc(l.note)).join("<br>")}</div></td>${w?"":`<td class="r">${inp("cost",cr?cr.toFixed(2):"","£","")}</td><td class="r">${inp("mk",mk==null?"":mk,"","%")}</td><td class="r">${inp("sell",sr?sr.toFixed(2):"","£","")}</td>`}<td class="r">${hrs(h)}</td>${w?"":`<td class="r"><b>${esc(money(bill))}</b></td>`}</tr>`}).join("")}</tbody>
       <tfoot><tr><td>Total</td>${w?"":`<td></td><td></td><td></td>`}<td class="r"><b>${hrs(M.labHrs)}</b></td>${w?"":`<td class="r"><b>${esc(money(M.labCharge))}</b></td>`}</tr></tfoot></table></div>`
     :`<p class="pe">${!M.nVis?"Book the job in the diary and the hours will appear here.":!M.nWork?"Add workers to the job to work out the hours.":"Give the bookings an end time to work out the hours."}</p>`;
   const labNote=M.untimed?`<p class="sub" style="margin:8px 0 0">${M.untimed} booking${M.untimed===1?" has":"s have"} no end time, so ${M.untimed===1?"it isn't":"they aren't"} counted.</p>`:"";
@@ -901,6 +914,18 @@ function renderJP(){
   $("jpStatus").addEventListener("click",()=>statusPicker(j));
   $("jpBook").addEventListener("click",()=>scheduleJob(j));
   $("jpPart").addEventListener("click",()=>partForm(j));
+  $("jp").querySelectorAll("[data-re]").forEach(inp=>{
+    const commit=async()=>{const id=inp.dataset.re,k=inp.dataset.k;const raw=String(inp.value).trim().replace(/[£%,\s]/g,"");
+      const cur=rateFor(j,id);let cost=cur.cost,sell=cur.sell;
+      if(raw===""||isNaN(+raw)){inp.value=k==="mk"?(cost?Math.round((sell-cost)/cost*1000)/10:""):(k==="cost"?cost:sell).toFixed(2);return}
+      const v=+raw;if(k==="cost")cost=v;else if(k==="sell")sell=v;else sell=Math.round(cost*(1+v/100)*100)/100;
+      if(Math.abs(cost-cur.cost)<0.005&&Math.abs(sell-cur.sell)<0.005)return;
+      const rates={...(j.rates||{}),[id]:{cost:Math.round(cost*100)/100,sell:Math.round(sell*100)/100}};
+      try{await saveJob(j,{rates})}catch(e){$("verr").textContent="Couldn't save the rate."}};
+    inp.addEventListener("change",commit);inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();inp.blur()}});
+    inp.addEventListener("focus",()=>inp.select());
+  });
+  $("jp").querySelectorAll("[data-rr]").forEach(b=>b.addEventListener("click",async()=>{const r={...(j.rates||{})};delete r[b.dataset.rr];try{await saveJob(j,{rates:r})}catch(e){}}));
   $("jp").querySelectorAll("[data-rv]").forEach(b=>b.addEventListener("click",()=>removeVisit(j,+b.dataset.rv)));
   const fb=$("jpFin");fb&&fb.addEventListener("click",()=>finSheet(j));
   const pa=$("jpAssign");pa&&pa.addEventListener("click",()=>assignPicker(j));
