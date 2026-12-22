@@ -378,6 +378,11 @@ body.vdiary .tg-col{cursor:default}
 .ri input:focus{outline:none}
 .lt td:nth-child(3) .ri input{width:3.2em}
 .lt td:nth-child(5) .ri input{width:3em}
+.ptab .ri.wide{display:flex}.ptab .ri.wide input{width:100%;text-align:left}
+.ptab td:nth-child(2) .ri input{width:2.6em}
+.ptab td:nth-child(4) .ri input{width:3.2em}
+.ptab td:nth-child(5) .ri input{width:4.6em}
+.tscroll .ptab{min-width:720px}
 .rr{font-size:11px;min-height:22px}
 .fin h3{margin:16px 0 8px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
 .fin h3:first-child{margin-top:4px}
@@ -893,9 +898,13 @@ function renderJP(){
       <tfoot><tr><td>Total</td>${w?"":`<td></td><td></td><td></td>`}<td class="r"><b>${hrs(M.labHrs)}</b></td>${w?"":`<td class="r"><b>${esc(money(M.labCharge))}</b></td>`}</tr></tfoot></table></div>`
     :`<p class="pe">${!M.nVis?"Book the job in the diary and the hours will appear here.":!M.nWork?"Add workers to the job to work out the hours.":"Give the bookings an end time to work out the hours."}</p>`;
   const labNote=M.untimed?`<p class="sub" style="margin:8px 0 0">${M.untimed} booking${M.untimed===1?" has":"s have"} no end time, so ${M.untimed===1?"it isn't":"they aren't"} counted.</p>`:"";
-  const partsHtml=M.parts.length?`<table class="pt"><thead><tr><th>Part</th><th class="r">Qty</th>${w?"":`<th class="r">Cost each</th><th class="r">Total</th>`}<th></th></tr></thead><tbody>
-      ${M.parts.map(p=>`<tr><td>${esc(p.desc)}</td><td class="r">${esc(p.qty)}</td>${w?"":`<td class="r">${esc(money(p.cost))}</td><td class="r">${esc(money(p.lc))}</td>`}<td class="r"><button class="x" data-dp="${esc(p.id)}" aria-label="Remove part">✕</button></td></tr>`).join("")}</tbody>
-      ${w?"":`<tfoot><tr><td colspan="3">Parts cost ex VAT</td><td class="r"><b>${esc(money(M.partCost))}</b></td><td></td></tr></tfoot>`}</table>`
+  const pin=(pid,k,v,pre,suf,cls)=>`<label class="ri ${cls||""}"><span>${pre}</span><input data-pe="${esc(pid)}" data-k="${k}" ${k==="desc"?"":'inputmode="decimal"'} value="${v==null?"":esc(v)}" aria-label="${k}"><span>${suf}</span></label>`;
+  const partsHtml=M.parts.length?`<div class="tscroll"><table class="pt lt ptab"><thead><tr><th>Part</th><th class="r">Qty</th>${w?"":`<th class="r">Cost each</th><th class="r">Markup</th><th class="r">Sell each</th><th class="r">Total to bill</th>`}<th></th></tr></thead><tbody>
+      ${M.parts.map(p=>{const c=n2(p.cost),sl=p.sell!==""&&p.sell!=null?n2(p.sell):c;const mk=c?Math.round((sl-c)/c*1000)/10:null;
+        return `<tr><td>${w?esc(p.desc):pin(p.id,"desc",p.desc,"","","wide")}${p.supplier&&!w?`<div class="ld">${esc(p.supplier)}</div>`:""}</td><td class="r">${w?esc(p.qty):pin(p.id,"qty",p.qty,"","")}</td>
+        ${w?"":`<td class="r">${pin(p.id,"cost",c?c.toFixed(2):"","£","")}</td><td class="r">${pin(p.id,"mk",mk==null?"":mk,"","%")}</td><td class="r">${pin(p.id,"sell",sl?sl.toFixed(2):"","£","")}</td><td class="r"><b>${esc(money(p.ls))}</b></td>`}
+        <td class="r"><button class="x" data-dp="${esc(p.id)}" aria-label="Remove part">✕</button></td></tr>`}).join("")}</tbody>
+      ${w?"":`<tfoot><tr><td>Total</td><td></td><td class="r">${esc(money(M.partCost))}</td><td></td><td></td><td class="r"><b>${esc(money(M.partSell))}</b></td><td></td></tr></tfoot>`}</table></div>`
     :`<p class="pe">No parts added yet.</p>`;
   $("jp").innerHTML=`<div class="jpw">
    <div class="jpbar"><button class="btn ghost" id="jpBack">Close</button>${w?"":`<button class="btn ghost" id="jpEdit">Edit</button><button class="btn ghost" id="jpFin"><span class="al">Job </span>Financials</button>`}<span class="sp" style="flex:1"></span><span class="jno">${j.archived?"archived":""}</span>${w?"":`<button class="btn warn" id="vDel">Delete</button>`}</div>
@@ -933,6 +942,19 @@ function renderJP(){
       if(Math.abs(cost-cur.cost)<0.005&&Math.abs(sell-cur.sell)<0.005)return;
       const rates={...(j.rates||{}),[id]:{...((j.rates||{})[id]||{}),cost:Math.round(cost*100)/100,sell:Math.round(sell*100)/100}};
       try{await saveJob(j,{rates})}catch(e){$("verr").textContent="Couldn't save the rate."}};
+    inp.addEventListener("change",commit);inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();inp.blur()}});
+    inp.addEventListener("focus",()=>inp.select());
+  });
+  $("jp").querySelectorAll("[data-pe]").forEach(inp=>{
+    const commit=async()=>{const pid=inp.dataset.pe,k=inp.dataset.k;const parts=(j.parts||[]).map(x=>({...x}));const p=parts.find(x=>x.id===pid);if(!p)return;
+      if(k==="desc"){const d=inp.value.trim();if(!d||d===p.desc){inp.value=p.desc;return}p.desc=d}
+      else{const raw=String(inp.value).trim().replace(/[£%,\s]/g,"");if(raw===""||isNaN(+raw)||+raw<0){renderJP();return}const v=+raw;
+        const c=n2(p.cost),sl=p.sell!==""&&p.sell!=null?n2(p.sell):c;
+        if(k==="qty"){if(!(v>0)){renderJP();return}p.qty=v}
+        else if(k==="cost"){p.cost=Math.round(v*100)/100;if(p.sell===""||p.sell==null)p.sell=sl}
+        else if(k==="sell")p.sell=Math.round(v*100)/100;
+        else if(k==="mk")p.sell=Math.round(c*(1+v/100)*100)/100;}
+      try{await saveJob(j,{parts})}catch(e){$("verr").textContent="Couldn't save the part."}};
     inp.addEventListener("change",commit);inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();inp.blur()}});
     inp.addEventListener("focus",()=>inp.select());
   });
