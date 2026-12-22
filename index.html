@@ -417,6 +417,7 @@ body.vdiary .tg-col{cursor:default}
 .ri input{border:0;background:none;width:4.6em;text-align:right;font:inherit;font-size:14px;padding:4px 0;color:var(--ink)}
 .ri input:focus{outline:none}
 .lt td:nth-child(3) .ri input{width:3.2em}
+.lt td:nth-child(5) .ri input{width:3em}
 .rr{font-size:11px;min-height:22px}
 .fin h3{margin:16px 0 8px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
 .fin h3:first-child{margin-top:4px}
@@ -1098,17 +1099,23 @@ const hrs=h=>{h=Math.round(n2(h)*100)/100;return (h%1?h.toFixed(2).replace(/0$/,
 function rateFor(j,id){const e=emps.find(x=>x.id===id)||{};const o=(j.rates||{})[id]||{};
   const cost=o.cost!=null&&o.cost!==""?n2(o.cost):n2(e.costRate);
   const sell=o.sell!=null&&o.sell!==""?n2(o.sell):(e.chargeRate!==""&&e.chargeRate!=null?n2(e.chargeRate):cost);
-  return {cost,sell,custom:o.cost!=null&&o.cost!==""||o.sell!=null&&o.sell!==""}}
+  const hours=o.hours!=null&&o.hours!==""?n2(o.hours):null;
+  return {cost,sell,hours,custom:o.cost!=null&&o.cost!==""||o.sell!=null&&o.sell!==""||hours!=null}}
 function jobMoney(j){
   const ex=j.value===""||j.value==null||isNaN(+j.value)?null:+j.value;
   /* labour comes from the schedule: each booking's length x each worker on the job */
   const vs=visitsOf(j),ids=eids(j),lab=[];let untimed=0;
   for(const v of vs){const a=toMin(v.start),b=toMin(v.end);if(a==null||b==null||b<=a){untimed++;continue}
     for(const id of ids){const r=rateFor(j,id);const h=(b-a)/60;lab.push({id:v.date+id+a,emp:id,date:v.date,note:v.start+"–"+v.end,hours:h,cost:h*r.cost,charge:h*r.sell})}}
+  /* hours typed in on the job replace the diary hours for that worker */
+  const sched={};for(const l of lab)(sched[l.emp]=sched[l.emp]||[]).push(l);
+  for(const id of new Set([...ids,...Object.keys(j.rates||{})])){const r=rateFor(j,id);if(r.hours==null||!ids.includes(id))continue;
+    for(let i=lab.length-1;i>=0;i--)if(lab[i].emp===id)lab.splice(i,1);
+    lab.push({id:"ov"+id,emp:id,date:"",note:"",hours:r.hours,cost:r.hours*r.cost,charge:r.hours*r.sell,override:true})}
   const labCost=lab.reduce((t,l)=>t+l.cost,0),labCharge=lab.reduce((t,l)=>t+l.charge,0),labHrs=lab.reduce((t,l)=>t+n2(l.hours),0);
   const parts=(j.parts||[]).map(p=>({...p,lc:n2(p.qty)*n2(p.cost),ls:n2(p.qty)*n2(p.sell!==""&&p.sell!=null?p.sell:p.cost)}));
   const partCost=parts.reduce((t,p)=>t+p.lc,0),partSell=parts.reduce((t,p)=>t+p.ls,0);
-  return {ex,lab,labCost,labCharge,labHrs,parts,partCost,partSell,cost:labCost+partCost,untimed,nVis:vs.length,nWork:ids.length};
+  return {ex,lab,labCost,labCharge,labHrs,parts,partCost,partSell,cost:labCost+partCost,untimed,nVis:vs.length,nWork:ids.length,sched};
 }
 function renderJP(){
   const j=jobs.find(x=>x.id===jpId);if(!j){hideJP();return}
@@ -1122,7 +1129,7 @@ function renderJP(){
       ${Object.entries(byEmp).map(([id,ls])=>{const e=emps.find(x=>x.id===id)||{};const h=ls.reduce((t,l)=>t+n2(l.hours),0),bill=ls.reduce((t,l)=>t+l.charge,0);
         const R=rateFor(j,id),cr=R.cost,sr=R.sell;const mk=cr?Math.round((sr-cr)/cr*1000)/10:null;
         const inp=(k,v,pre,suf)=>`<label class="ri"><span>${pre}</span><input data-re="${esc(id)}" data-k="${k}" inputmode="decimal" value="${v==null||v===""?"":esc(v)}" aria-label="${esc((e.name||"")+" "+k)}"><span>${suf}</span></label>`;
-        return `<tr><td><b>${esc(e.name||"Someone")}</b>${R.custom&&!w?` <button class="x rr" data-rr="${esc(id)}" title="Go back to the rates in Employees">↺ reset</button>`:""}<div class="ld">${ls.map(l=>esc(fmtDate(l.date))+" "+esc(l.note)).join("<br>")}</div></td>${w?"":`<td class="r">${inp("cost",cr?cr.toFixed(2):"","£","")}</td><td class="r">${inp("mk",mk==null?"":mk,"","%")}</td><td class="r">${inp("sell",sr?sr.toFixed(2):"","£","")}</td>`}<td class="r">${hrs(h)}</td>${w?"":`<td class="r"><b>${esc(money(bill))}</b></td>`}</tr>`}).join("")}</tbody>
+        return `<tr><td><b>${esc(e.name||"Someone")}</b>${R.custom&&!w?` <button class="x rr" data-rr="${esc(id)}" title="Go back to the rates in Employees">↺ reset</button>`:""}<div class="ld">${(M.sched[id]||[]).map(l=>esc(fmtDate(l.date))+" "+esc(l.note)).join("<br>")||"Not in the diary"}</div></td>${w?"":`<td class="r">${inp("cost",cr?cr.toFixed(2):"","£","")}</td><td class="r">${inp("mk",mk==null?"":mk,"","%")}</td><td class="r">${inp("sell",sr?sr.toFixed(2):"","£","")}</td>`}<td class="r">${w?hrs(h):`${inp("hours",Math.round(h*100)/100,"","h")}${R.hours!=null?`<div class="ld">diary ${hrs((M.sched[id]||[]).reduce((t,l)=>t+l.hours,0))}</div>`:""}`}</td>${w?"":`<td class="r"><b>${esc(money(bill))}</b></td>`}</tr>`}).join("")}</tbody>
       <tfoot><tr><td>Total</td>${w?"":`<td></td><td></td><td></td>`}<td class="r"><b>${hrs(M.labHrs)}</b></td>${w?"":`<td class="r"><b>${esc(money(M.labCharge))}</b></td>`}</tr></tfoot></table></div>`
     :`<p class="pe">${!M.nVis?"Book the job in the diary and the hours will appear here.":!M.nWork?"Add workers to the job to work out the hours.":"Give the bookings an end time to work out the hours."}</p>`;
   const labNote=M.untimed?`<p class="sub" style="margin:8px 0 0">${M.untimed} booking${M.untimed===1?" has":"s have"} no end time, so ${M.untimed===1?"it isn't":"they aren't"} counted.</p>`:"";
@@ -1140,7 +1147,7 @@ function renderJP(){
        ${ids.length?ids.map(id=>{const e=emps.find(x=>x.id===id);return e?`<div class="wk1"><b>${esc(e.name)}</b> <span>${e.id===OWNER?"(you)":esc(KIND[e.kind]||"")}</span></div>`:""}).join(""):`<span class="pe">No one assigned</span>`}</div>
    </div>
    <div class="jbody">
-     <section class="jc jlab"><h3>Labour<span class="sp"></span><span class="hint">from schedule</span></h3>${labourHtml}${labNote}</section>
+     <section class="jc jlab"><h3>Labour<span class="sp"></span><span class="hint">hours from diary, change any figure</span></h3>${labourHtml}${labNote}</section>
      <section class="jc jparts"><h3>Parts<span class="sp"></span><button class="btn sm" id="jpPart">+ Add part</button></h3>${partsHtml}</section>
      <section class="jc jsched"><h3>Schedule<span class="sp"></span><button class="btn sm" id="jpBook">Schedule</button></h3>
        ${vs.length?`<ul class="vis">${vs.map((v,i)=>`<li class="${v.date<t?"past":""}"><span>${esc(fmtDate(v.date))}</span><b>${esc(v.start?vTime(v):"Any time")}</b><button class="x" data-rv="${i}" aria-label="Remove this booking">✕</button></li>`).join("")}</ul>`:`<p class="pe">Not booked yet.</p>`}</section>
@@ -1157,10 +1164,14 @@ function renderJP(){
   $("jp").querySelectorAll("[data-re]").forEach(inp=>{
     const commit=async()=>{const id=inp.dataset.re,k=inp.dataset.k;const raw=String(inp.value).trim().replace(/[£%,\s]/g,"");
       const cur=rateFor(j,id);let cost=cur.cost,sell=cur.sell;
+      if(k==="hours"){const o={...((j.rates||{})[id]||{})};
+        if(raw===""){delete o.hours}else{if(isNaN(+raw)||+raw<0){renderJP();return}o.hours=Math.round(+raw*100)/100}
+        const rates={...(j.rates||{}),[id]:o};if(!Object.keys(o).length)delete rates[id];
+        try{await saveJob(j,{rates})}catch(e){$("verr").textContent="Couldn't save the hours."}return}
       if(raw===""||isNaN(+raw)){inp.value=k==="mk"?(cost?Math.round((sell-cost)/cost*1000)/10:""):(k==="cost"?cost:sell).toFixed(2);return}
       const v=+raw;if(k==="cost")cost=v;else if(k==="sell")sell=v;else sell=Math.round(cost*(1+v/100)*100)/100;
       if(Math.abs(cost-cur.cost)<0.005&&Math.abs(sell-cur.sell)<0.005)return;
-      const rates={...(j.rates||{}),[id]:{cost:Math.round(cost*100)/100,sell:Math.round(sell*100)/100}};
+      const rates={...(j.rates||{}),[id]:{...((j.rates||{})[id]||{}),cost:Math.round(cost*100)/100,sell:Math.round(sell*100)/100}};
       try{await saveJob(j,{rates})}catch(e){$("verr").textContent="Couldn't save the rate."}};
     inp.addEventListener("change",commit);inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();inp.blur()}});
     inp.addEventListener("focus",()=>inp.select());
@@ -1218,7 +1229,7 @@ function finSheet(j){
     <h3>Price to customer</h3>
     ${M.ex==null?`<p class="pe">No price set yet.</p>`:`<div class="money"><span>Price ex VAT</span><span>${esc(money(M.ex))}</span><span>VAT 20%</span><span>${esc(money(vat))}</span><span class="tot">Total</span><span class="tot">${esc(money(M.ex+vat))}</span></div>`}
     <h3>Costs</h3>
-    <div class="money"><span>Labour (${hrs(M.labHrs)} from schedule)</span><span>${esc(money(M.labCost))}</span><span>Parts</span><span>${esc(money(M.partCost))}</span><span class="tot">Total cost</span><span class="tot">${esc(money(M.cost))}</span></div>
+    <div class="money"><span>Labour (${hrs(M.labHrs)})</span><span>${esc(money(M.labCost))}</span><span>Parts</span><span>${esc(money(M.partCost))}</span><span class="tot">Total cost</span><span class="tot">${esc(money(M.cost))}</span></div>
     ${M.lab.some(l=>!(emps.find(e=>e.id===l.emp)||{}).costRate)?`<p class="sub" style="margin:6px 0 0">Some workers have no cost per hour set, so their labour shows as £0.</p>`:""}
     <h3>Profit</h3>
     ${profit==null?`<p class="pe">Add a price to see the profit.</p>`:`<p class="profit ${profit<0?"neg":""}">${esc(money(profit))} <span>${pct!=null?pct+"% margin":""}</span></p>`}
