@@ -230,6 +230,11 @@ body.vdiary .wrap,body.vdiary .top{max-width:none;padding-left:20px;padding-righ
 .tslot .rz{position:absolute;left:0;right:0;bottom:0;height:8px;cursor:ns-resize}
 .tslot .rz::after{content:"";position:absolute;left:50%;bottom:2px;width:22px;margin-left:-11px;height:3px;border-radius:2px;background:color-mix(in srgb,var(--c) 60%,transparent)}
 .tslot.dragging{z-index:5;opacity:.9;box-shadow:0 6px 18px rgb(0 0 0/.25);cursor:grabbing}
+.schedbar{display:flex;align-items:center;gap:12px;justify-content:space-between;background:#fff6cc;border:1.5px solid #ffcf1a;border-radius:12px;padding:10px 14px;margin:0 0 12px;color:#101420}
+.schedbar[hidden]{display:none}
+.schedbar div{display:grid}.schedbar span{font-size:14px;color:#5b6275}
+.tslot.sel{box-shadow:0 0 0 2.5px #ffcf1a,0 0 0 1px var(--c);z-index:3}
+body.vdiary .tg-col{cursor:default}
 .tslot.preview{opacity:.75;border-style:dashed;pointer-events:none}
 .wcol{border-right:1.5px solid var(--line);border-bottom:1.5px solid var(--line);min-height:300px;display:flex;flex-direction:column;scroll-snap-align:start;min-width:0}
 .wcol.wkend{background:var(--card)}
@@ -288,6 +293,7 @@ body.vdiary .wrap,body.vdiary .top{max-width:none;padding-left:20px;padding-righ
     <div class="list" id="jobs"></div>
   </section>
   <section id="vDiary" hidden>
+    <div class="schedbar" id="schedBar" hidden></div>
     <div class="wk">
       <button class="btn ghost" id="wPrev" aria-label="Previous week">‹</button>
       <button class="btn ghost" id="wToday">This week</button>
@@ -725,7 +731,7 @@ function renderPlanner(){
     flush();
     const ev=out.map(x=>{const st=S[x.j.status]||ST[0];const c=custs.find(y=>y.id===x.j.cust);const o=others(x.j);
       const top=Math.max(0,yOf(x.s)),h=Math.max(22,yOf(x.e)-Math.max(0,yOf(x.s)));
-      return `<div class="tslot" data-j="${esc(x.j.id)}" data-vi="${x.vi}" data-s="${x.s}" data-e="${x.e}" style="--c:${st.c};top:${top}px;height:${h}px;left:calc(${x.lane}/${x.n}*100% + 2px);width:calc(100%/${x.n} - 5px)">
+      return `<div class="tslot${x.j.id===schedFor?" sel":""}" data-j="${esc(x.j.id)}" data-vi="${x.vi}" data-s="${x.s}" data-e="${x.e}" style="--c:${st.c};top:${top}px;height:${h}px;left:calc(${x.lane}/${x.n}*100% + 2px);width:calc(100%/${x.n} - 5px)">
         <span class="t">${esc(x.v.start)}${x.v.end?"–"+esc(x.v.end):""}</span><b>${esc(x.j.title||"Untitled job")}</b><span class="m">${esc([c&&c.name,o.length?"👷 "+o.join(", "):""].filter(Boolean).join(" · "))}</span><i class="rz" title="Drag to change the end time"></i></div>`}).join("");
     const allday=items.filter(x=>!x.v.start).map(x=>`<button class="adchip" data-j="${esc(x.j.id)}" style="--c:${(S[x.j.status]||ST[0]).c}">${esc(x.j.title||x.j.no)}</button>`).join("");
     return {k,i,ev,allday}});
@@ -807,7 +813,10 @@ async function endDrag(e,cancel){const D=TG.drag;if(!D)return;TG.drag=null;
 document.addEventListener("pointerup",e=>endDrag(e,false));
 document.addEventListener("pointercancel",e=>endDrag(e,true));
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&TG.drag)endDrag(e,true)});
-$("days").addEventListener("click",e=>{const a=e.target.closest(".adchip");a&&jobView(a.dataset.j)});
+$("days").addEventListener("click",async e=>{const a=e.target.closest(".adchip");if(a){jobView(a.dataset.j);return}
+  if(!schedFor||!TG.wide()||e.target.closest(".tslot"))return;const hit=gridHit(e.clientX,e.clientY);if(!hit)return;
+  const j=jobs.find(x=>x.id===schedFor);if(!j)return;const st=Math.max(TG.H0*60,Math.min(TG.H1*60-60,Math.floor(hit.min/TG.SNAP)*TG.SNAP));
+  try{await saveVisit(j,-1,{date:hit.day,start:fromMin(st),end:fromMin(st+60)})}catch(err){msg("Couldn't save that booking.")}});
 let _rw=TG.wide();addEventListener("resize",()=>{if(view==="diary"&&TG.wide()!==_rw){_rw=TG.wide();renderDiary()}});
 function fitWeek(){const g=document.querySelector("#days .wgrid");if(!g||$("vDiary").hidden||$("days").hidden)return;
   const top=g.getBoundingClientRect().top+window.scrollY;g.style.minHeight=Math.max(320,window.innerHeight-top-24)+"px"}
@@ -843,6 +852,19 @@ function addVisit(j,d){
     const n=nextVisit(nv);
     try{await saveJob(j,{visits:nv,date:n?n.date:"",time:n?n.start:"",status:autoStatus(j.status,nv)});close()}catch(err){$("averr").textContent="Couldn't save: "+(err&&err.message||"try again")}});
 }
+/* scheduling mode: diary opened from a job's Schedule button */
+let schedFor=null;
+function scheduleJob(j){
+  schedFor=j.id;const nv=nextVisit(visitsOf(j));wk=monday(nv?new Date(nv.date+"T12:00"):new Date());dmode="week";
+  if(!$("ov").hidden)close();
+  if(!$("jp").hidden){if(history.state&&history.state.jp){history.back();setTimeout(()=>setView("diary"),0)}else{hideJP();setView("diary")}}else setView("diary");
+}
+function endSchedule(back){const id=schedFor;schedFor=null;renderSchedBar();if(back&&id)jobView(id);else renderDiary()}
+function renderSchedBar(){const b=$("schedBar");const j=schedFor&&jobs.find(x=>x.id===schedFor);
+  if(!j||view!=="diary"){b.hidden=true;if(!j)schedFor=null;return}
+  b.hidden=false;b.innerHTML=`<div><b>Scheduling ${esc(j.no)} - ${esc(j.title||"")}</b><span>${TG.wide()?"Click a time on the diary to book it. Drag to move or stretch.":"Tap “+ Book” on a day to book it."}</span></div><button class="btn" id="sbDone">Done</button>`;
+  $("sbDone").addEventListener("click",()=>endSchedule(true));
+}
 function cslot(j,v){const s=S[j.status]||ST[0];const c=custs.find(x=>x.id===j.cust);const o=others(j);
   return `<button class="cslot" style="--c:${s.c}" data-j="${esc(j.id)}"><span class="t">${esc(v&&v.start?vTime(v):"Any time")}</span><b>${esc(j.title||"Untitled job")}</b><span class="m">${esc([c&&c.name,(siteOf(j)&&siteOf(j).addr)||j.site||(c&&c.addr)].filter(Boolean).join(" · "))}</span>${o.length?`<span class="m">👷 ${esc(o.join(", "))}</span>`:""}</button>`}
 let dmode="week",mon=new Date(new Date().getFullYear(),new Date().getMonth(),1);
@@ -867,6 +889,7 @@ function renderMonth(){
 }
 function renderDiary(){
   if(TG.drag){TG.dirty=true;return}
+  renderSchedBar();
   const m=dmode==="month";
   $("days").hidden=m;$("month").hidden=!m;
   $("dWeek").setAttribute("aria-pressed",!m);$("dMonth").setAttribute("aria-pressed",m);
@@ -1079,7 +1102,7 @@ function renderJP(){
    <div class="jbody">
      <section class="jc jlab"><h3>Labour<span class="sp"></span><span class="hint">from schedule</span></h3>${labourHtml}${labNote}</section>
      <section class="jc jparts"><h3>Parts<span class="sp"></span><button class="btn sm" id="jpPart">+ Add part</button></h3>${partsHtml}</section>
-     <section class="jc jsched"><h3>Schedule<span class="sp"></span><button class="btn sm" id="jpBook">${vs.length?"Change":"Book"}</button></h3>
+     <section class="jc jsched"><h3>Schedule<span class="sp"></span><button class="btn sm" id="jpBook">Schedule</button></h3>
        ${vs.length?`<ul class="vis">${vs.map(v=>`<li class="${v.date<t?"past":""}"><span>${esc(fmtDate(v.date))}</span><b>${esc(v.start?vTime(v):"Any time")}</b></li>`).join("")}</ul>`:`<p class="pe">Not booked yet.</p>`}</section>
      <section class="jc jnotes"><h3>Notes<span class="sp"></span><button class="btn ghost sm" id="jpNotes">Edit</button></h3><p style="margin:0;white-space:pre-wrap">${esc(j.notes||"—")}</p></section>
    </div>
@@ -1089,7 +1112,7 @@ function renderJP(){
   </div>`;
   $("jpBack").addEventListener("click",closeJP);
   $("jpStatus").addEventListener("click",()=>statusPicker(j));
-  $("jpBook").addEventListener("click",()=>bookForm(j));
+  $("jpBook").addEventListener("click",()=>scheduleJob(j));
   $("jpPart").addEventListener("click",()=>partForm(j));
   const fb=$("jpFin");fb&&fb.addEventListener("click",()=>finSheet(j));
   const pa=$("jpAssign");pa&&pa.addEventListener("click",()=>assignPicker(j));
@@ -1392,7 +1415,7 @@ function confirmBox(title,text,fn,onCancel,yes){
 }
 
 /* events */
-$("nav").addEventListener("click",e=>{const b=e.target.closest("[data-v]");if(b){if(jpId)hideJP();setView(b.dataset.v)}});
+$("nav").addEventListener("click",e=>{const b=e.target.closest("[data-v]");if(b){schedFor=null;if(jpId)hideJP();setView(b.dataset.v)}});
 $("menuBtn").addEventListener("click",()=>menu(!$("side").classList.contains("open")));
 $("scrim").addEventListener("click",()=>menu(false));
 $("home").addEventListener("click",e=>{const t=e.target.closest("[data-go]");if(t){setView(t.dataset.go,t.dataset.f);return}const j=e.target.closest("[data-j]");j&&jobView(j.dataset.j)});
@@ -1407,7 +1430,7 @@ $("dWeek").addEventListener("click",()=>{dmode="week";renderDiary()});
 $("dMonth").addEventListener("click",()=>{dmode="month";mon=new Date(wk.getFullYear(),wk.getMonth(),1);renderDiary()});
 $("month").addEventListener("click",e=>{const c=e.target.closest("[data-m]");if(!c)return;const [y,mo,d]=c.dataset.m.split("-").map(Number);wk=monday(new Date(y,mo-1,d));dmode="week";renderDiary()});
 $("vDiary").addEventListener("click",e=>{const j=e.target.closest("[data-j]");if(j){jobView(j.dataset.j);return}
-  const a=e.target.closest("[data-d]");if(a){bookDay(a.dataset.d)}});
+  const a=e.target.closest("[data-d]");if(a){const sj=schedFor&&jobs.find(x=>x.id===schedFor);sj?addVisit(sj,a.dataset.d):bookDay(a.dataset.d)}});
 $("addBtn").addEventListener("click",()=>{const a=(VIEWS[view]||{}).add;a==="emp"?empForm():a==="cust"?custForm():a==="enquiry"||a==="quoted"?jobForm(null,{status:a}):jobForm()});
 $("rail").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(b){filter=b.dataset.f;renderJobs()}});
 $("q").addEventListener("input",renderJobs);
