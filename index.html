@@ -58,6 +58,7 @@ button{cursor:pointer}
     <button data-v="diary"><i aria-hidden="true">▦</i>Diary</button>
     <button data-v="inv"><i aria-hidden="true">▤</i>Invoices<b id="nInv"></b></button>
     <button data-v="stock"><i aria-hidden="true">▣</i>Stock</button>
+    <button data-v="sup"><i aria-hidden="true">⛟</i>Suppliers</button>
   </nav>
 </aside>
 <div class="scrim" id="scrim" hidden></div>
@@ -155,6 +156,33 @@ body{padding-left:232px}
 .tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
 .tools input{flex:1;min-width:180px;font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px}
 .tools .note{color:var(--mute);font-size:14px}
+.tools select{font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px;color:var(--ink)}
+.prail{display:flex;gap:6px;overflow-x:auto;padding:0 0 10px;margin-bottom:4px;scrollbar-width:thin}
+.prail[hidden]{display:none}
+.pchip{flex:none;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;padding:8px 14px;font-weight:600;font-size:14.5px;min-height:40px;white-space:nowrap}
+.pchip b{color:var(--mute);font-weight:600;margin-left:3px}
+.pchip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.pchip[aria-pressed="true"] b{color:inherit;opacity:.7}
+.pchip.sm{padding:6px 12px;min-height:36px;font-size:13.5px}
+.pchip.low{border-color:var(--red)}
+.pgh{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:18px 0 6px}.pgh span{font-weight:500}
+.ptbl{border:1.5px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) 150px 90px 110px 100px;gap:10px;align-items:center;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);padding:10px 14px;font-size:14.5px;min-height:52px}
+.prow:last-child{border-bottom:0}.prow:hover{background:var(--card)}.prow.off{opacity:.55}
+.prow .pn b{display:block;font-weight:600}.prow small{color:var(--mute);font-size:12.5px}
+.prow .psu{color:var(--mute);font-size:13.5px}.prow .pc{text-align:right;color:var(--mute)}.prow .pse{text-align:right;font-weight:700}
+.prow .pst{text-align:right;font-size:13px;color:var(--mute)}.prow .pst.low{color:var(--red);font-weight:700}
+.prow i{font-style:normal;color:var(--mute);font-weight:400;font-size:13px}
+#ppRes .prow,.sheet .ptbl .prow{grid-template-columns:minmax(0,1fr) 90px 110px}
+@media(max-width:720px){.prow{grid-template-columns:minmax(0,1fr) auto;row-gap:2px}.prow .psu,.prow .pc{display:none}.prow .pst{grid-column:2;grid-row:2}.prow .pse{grid-row:1;grid-column:2}
+ #ppRes .prow,.sheet .ptbl .prow{grid-template-columns:minmax(0,1fr) auto}}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:520px){.three{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.catg{border:1.5px solid var(--line);border-radius:12px;padding:8px;margin-bottom:10px;display:grid;gap:4px}
+.catr{display:grid;grid-template-columns:minmax(0,1fr) 34px 34px;gap:6px;align-items:center}
+.catr input{font-size:16px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-weight:700;min-height:40px}
+.catr.sub{padding-left:22px}.catr.sub input{font-weight:500}
+.catr .note{text-align:center;color:var(--mute);font-size:13px}
+.ld .lnk.sm,.lnk.sm{font-size:12.5px;font-weight:500;padding:0;min-height:0;text-align:left;color:var(--mute);display:inline}.warnl{color:#b36b00!important}
 .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:12px}
 .card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:start;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:14px;padding:14px;width:100%}
 .card:hover{border-color:var(--blue)}
@@ -290,6 +318,16 @@ body.vdiary .tg-col{cursor:default}
   <section id="vEmp" hidden>
     <div class="tools"><input id="eq" type="search" placeholder="Search employees and subcontractors" aria-label="Search employees"><span class="note" id="ecount"></span></div>
     <div class="list" id="empList"></div>
+  </section>
+  <section id="vStock" hidden>
+    <div class="tools"><input id="pq" type="search" placeholder="Search products, part numbers, brands, suppliers" aria-label="Search products"><button class="btn ghost" id="catBtn">Categories</button><span class="note" id="pcount"></span></div>
+    <div class="prail" id="prail" role="group" aria-label="Category"></div>
+    <div class="prail" id="psub" role="group" aria-label="Subcategory" hidden></div>
+    <div id="plist"></div>
+  </section>
+  <section id="vSup" hidden>
+    <div class="tools"><input id="uq" type="search" placeholder="Search suppliers" aria-label="Search suppliers"><span class="note" id="ucount"></span></div>
+    <div class="list" id="supList"></div>
   </section>
   <section id="vSoon" hidden><div class="soon" id="soon"></div></section>
   <section id="vJobs" hidden>
@@ -456,7 +494,7 @@ body.vdiary .tg-col{cursor:default}
 const Store=(()=>{
   const SB_URL="https://omogwqbylnnntkfylbsv.supabase.co";
   const SB_KEY="sb_publishable_ZRC_eTROCOW7vC7OEiRI3Q__LWFJoZ2";
-  const T=["customers","sites","jobs","employees"];
+  const T=["customers","sites","jobs","employees","suppliers","categories","products"];
   const g=id=>document.getElementById(id);
   const ld=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
   const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){lastErr="This device's storage is full"}};
@@ -477,6 +515,15 @@ const Store=(()=>{
   MAP.employees={
     toRow:o=>({number:num(o.number),name:o.name||"",kind:o.kind||"employee",phone:o.phone||null,email:(o.email||"").trim().toLowerCase()||null,cost_rate:num(o.costRate),charge_rate:num(o.chargeRate),notes:o.notes||null,can_login:!!o.canLogin,active:o.active!==false}),
     fromRow:r=>({number:r.number,name:r.name||"",kind:r.kind||"employee",phone:r.phone||"",email:r.email||"",costRate:r.cost_rate==null?"":String(r.cost_rate),chargeRate:r.charge_rate==null?"":String(r.charge_rate),notes:r.notes||"",canLogin:!!r.can_login,active:r.active!==false,userId:r.user_id||null,created:(r.created_at||"").slice(0,10)})};
+  MAP.suppliers={
+    toRow:o=>({name:o.name||"",account_no:o.accountNo||null,contact:o.contact||null,phone:o.phone||null,email:o.email||null,website:o.website||null,notes:o.notes||null,active:o.active!==false}),
+    fromRow:r=>({name:r.name||"",accountNo:r.account_no||"",contact:r.contact||"",phone:r.phone||"",email:r.email||"",website:r.website||"",notes:r.notes||"",active:r.active!==false})};
+  MAP.categories={
+    toRow:o=>({name:o.name||"",parent_id:o.parent||null,sort:num(o.sort)||0}),
+    fromRow:r=>({name:r.name||"",parent:r.parent_id||"",sort:r.sort||0})};
+  MAP.products={
+    toRow:o=>({name:o.name||"",part_no:o.partNo||null,supplier_code:o.supCode||null,brand:o.brand||null,category_id:o.cat||null,subcategory_id:o.sub||null,supplier_id:o.sup||null,unit:o.unit||"each",cost:num(o.cost),markup:num(o.markup),sell:num(o.sell),stock_qty:num(o.stock),min_qty:num(o.min),location:o.location||null,notes:o.notes||null,active:o.active!==false}),
+    fromRow:r=>{const s=v=>v==null?"":String(+v);return {name:r.name||"",partNo:r.part_no||"",supCode:r.supplier_code||"",brand:r.brand||"",cat:r.category_id||"",sub:r.subcategory_id||"",sup:r.supplier_id||"",unit:r.unit||"each",cost:s(r.cost),markup:s(r.markup),sell:s(r.sell),stock:s(r.stock_qty),min:s(r.min_qty),location:r.location||"",notes:r.notes||"",active:r.active!==false,updated:r.updated_at}}};
   const clean=o=>{for(const k in o)if(o[k]===undefined)delete o[k];return o};
 
   let sb=null;try{sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"ss-auth"}})}catch(e){}
@@ -484,7 +531,7 @@ const Store=(()=>{
   let outbox=ld("ss_outbox",[]);
   let me=ld("ss_me",null); /* {id,email,role,name} cached so the app opens offline */
   let session=null,busy=false,lastSync=ld("ss_last",0),lastErr="";
-  const subs={customers:[],sites:[],jobs:[],employees:[]};
+  const subs={};T.forEach(t=>subs[t]=[]);
   const snap=t=>({docs:Object.entries(data[t]).map(([id,o])=>({id,data:()=>o}))});
   const emit=t=>subs[t].forEach(f=>f(snap(t)));
   const saveT=t=>sv("ss_"+t,data[t]);
@@ -668,7 +715,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth
 const fmtDate=s=>{if(!s)return"";const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})};
 const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 
-let db=null,jobs=[],custs=[],sites=[],emps=[],view=(()=>{try{return localStorage.getItem("ss_view")||"home"}catch(e){return "home"}})(),filter="all",loaded={j:false,c:false};
+let db=null,jobs=[],custs=[],sites=[],emps=[],sups=[],cats=[],prods=[],view=(()=>{try{return localStorage.getItem("ss_view")||"home"}catch(e){return "home"}})(),filter="all",loaded={j:false,c:false};
 
 function msg(t){$("msg").innerHTML=t?`<div class="msg">${esc(t)}</div>`:""}
 const isWorker=()=>typeof Store!=="undefined"&&Store.me&&Store.me.role==="worker";
@@ -963,7 +1010,8 @@ const VIEWS={
   recur:{t:"Recurring jobs",sec:"vSoon",soon:"Set up jobs that repeat, like yearly landlord checks, EICRs every 5 years or monthly maintenance, and have them appear in your diary automatically."},
   inv:{t:"Invoices",sec:"vJobs",only:"invoiced"},
   emp:{t:"Employees",sec:"vEmp",add:"emp"},
-  stock:{t:"Stock",sec:"vSoon",soon:"Keep track of the parts and cable you hold in the van and store, your supplier prices, and what gets used on each job."}
+  stock:{t:"Stock",sec:"vStock",add:"prod"},
+  sup:{t:"Suppliers",sec:"vSup",add:"sup"}
 };
 function renderNav(){
   const live=jobs.filter(j=>!j.archived),n=k=>live.filter(j=>j.status===k).length;
@@ -1005,20 +1053,20 @@ function renderHome(){
   <div class="dcols">${dayList(t,"Today · "+fmtDate(t))}${dayList(tm,"Tomorrow · "+fmtDate(tm))}</div>`;
 }
 function render(){renderNav();const V=VIEWS[view]||VIEWS.home;
-  if(V.sec==="vJobs")renderJobs();else if(view==="diary")renderDiary();else if(view==="cust")renderCusts();else if(view==="sites")renderSites();else if(view==="home")renderHome();else if(view==="emp")renderEmps();if(typeof jpId!=="undefined"&&jpId&&!$("jp").hidden)renderJP()}
+  if(V.sec==="vJobs")renderJobs();else if(view==="diary")renderDiary();else if(view==="cust")renderCusts();else if(view==="sites")renderSites();else if(view==="home")renderHome();else if(view==="emp")renderEmps();else if(view==="stock")renderStock();else if(view==="sup")renderSups();if(typeof jpId!=="undefined"&&jpId&&!$("jp").hidden)renderJP()}
 
 const WORKER_VIEWS=["home","cust","sites","jobs","diary"];
 const HIDDEN_VIEWS=["enq"]; /* hidden for now; delete "enq" here to bring Enquiries back */
 function setView(v,f){
   if(!VIEWS[v]||HIDDEN_VIEWS.includes(v))v=HIDDEN_VIEWS.includes(v)?"jobs":"home";if(isWorker()&&!WORKER_VIEWS.includes(v))v="home";view=v;const V=VIEWS[v];
-  ["vHome","vCust","vSites","vJobs","vDiary","vSoon","vEmp"].forEach(id=>$(id).hidden=id!==V.sec);
+  ["vHome","vCust","vSites","vJobs","vDiary","vSoon","vEmp","vStock","vSup"].forEach(id=>$(id).hidden=id!==V.sec);
   document.body.classList.toggle("vdiary",v==="diary");
   $("pageTitle").textContent=V.t;document.title=V.t+" · Smart Sparkies";
   if(V.sec==="vJobs"){filter=V.only||f||"all";$("rail").hidden=!!V.only;$("q").value=""}
   if(V.soon)$("soon").innerHTML=`<b>${esc(V.t)} is coming soon</b>${esc(V.soon)}`;
   const a=V.add;$("addBtn").hidden=!a;
   if(isWorker())$("addBtn").hidden=true;
-  $("addBtn").innerHTML="+ New<span class=\"al\"> "+(a==="emp"?"employee":a==="cust"?"customer":a==="enquiry"?"enquiry":a==="quoted"?"quote":"job")+"</span>";
+  $("addBtn").innerHTML="+ New<span class=\"al\"> "+(a==="emp"?"employee":a==="prod"?"product":a==="sup"?"supplier":a==="cust"?"customer":a==="enquiry"?"enquiry":a==="quoted"?"quote":"job")+"</span>";
   try{localStorage.setItem("ss_view",v)}catch(e){}
   menu(false);render();window.scrollTo(0,0);
 }
@@ -1144,7 +1192,7 @@ function renderJP(){
   const pin=(pid,k,v,pre,suf,cls)=>`<label class="ri ${cls||""}"><span>${pre}</span><input data-pe="${esc(pid)}" data-k="${k}" ${k==="desc"?"":'inputmode="decimal"'} value="${v==null?"":esc(v)}" aria-label="${k}"><span>${suf}</span></label>`;
   const partsHtml=M.parts.length?`<div class="tscroll"><table class="pt lt ptab"><thead><tr><th>Part</th><th class="r">Qty</th>${w?"":`<th class="r">Cost each</th><th class="r">Markup</th><th class="r">Sell each</th><th class="r">Total to bill</th>`}<th></th></tr></thead><tbody>
       ${M.parts.map(p=>{const c=n2(p.cost),sl=p.sell!==""&&p.sell!=null?n2(p.sell):c;const mk=c?Math.round((sl-c)/c*1000)/10:null;
-        return `<tr><td>${w?esc(p.desc):pin(p.id,"desc",p.desc,"","","wide")}${p.supplier&&!w?`<div class="ld">${esc(p.supplier)}</div>`:""}</td><td class="r">${w?esc(p.qty):pin(p.id,"qty",p.qty,"","")}</td>
+        return `<tr><td>${w?esc(p.desc):pin(p.id,"desc",p.desc,"","","wide")}${w?"":`<div class="ld">${p.productId&&prods.some(x=>x.id===p.productId)?`<button class="lnk sm" data-pv="${esc(p.productId)}">${esc([p.supplier||supName((prods.find(x=>x.id===p.productId)||{}).sup),(prods.find(x=>x.id===p.productId)||{}).partNo].filter(Boolean).join(" · ")||"In catalogue")}</button>`:`${p.supplier?esc(p.supplier)+" · ":""}<button class="lnk sm warnl" data-pl="${esc(p.id)}">Not in catalogue · add it</button>`}</div>`}</td><td class="r">${w?esc(p.qty):pin(p.id,"qty",p.qty,"","")}</td>
         ${w?"":`<td class="r">${pin(p.id,"cost",c?c.toFixed(2):"","£","")}</td><td class="r">${pin(p.id,"mk",mk==null?"":mk,"","%")}</td><td class="r">${pin(p.id,"sell",sl?sl.toFixed(2):"","£","")}</td><td class="r"><b>${esc(money(p.ls))}</b></td>`}
         <td class="r"><button class="x" data-dp="${esc(p.id)}" aria-label="Remove part">✕</button></td></tr>`}).join("")}</tbody>
       ${w?"":`<tfoot><tr><td>Total</td><td></td><td class="r">${esc(money(M.partCost))}</td><td></td><td></td><td class="r"><b>${esc(money(M.partSell))}</b></td><td></td></tr></tfoot>`}</table></div>`
@@ -1172,7 +1220,7 @@ function renderJP(){
   $("jpBack").addEventListener("click",closeJP);
   $("jpStatus").addEventListener("click",()=>statusPicker(j));
   $("jpBook").addEventListener("click",()=>scheduleJob(j));
-  $("jpPart").addEventListener("click",()=>partForm(j));
+  $("jpPart").addEventListener("click",()=>w?partForm(j):partPicker(j));
   $("jp").querySelectorAll("[data-re]").forEach(inp=>{
     const commit=async()=>{const id=inp.dataset.re,k=inp.dataset.k;const raw=String(inp.value).trim().replace(/[£%,\s]/g,"");
       const cur=rateFor(j,id);let cost=cur.cost,sell=cur.sell;
@@ -1210,6 +1258,8 @@ function renderJP(){
   const ua=$("vUnarc");ua&&ua.addEventListener("click",async()=>{try{await saveJob(j,{archived:false})}catch(e){$("verr").textContent="Couldn't update."}});
   const vd=$("vDel");vd&&vd.addEventListener("click",()=>confirmBox(`Delete ${j.no}?`,`Are you sure? This permanently removes ${j.no} ${j.title||""}, with its bookings, hours, parts and notes. It can't be undone.`,async()=>{await db.doc("jobs/"+j.id).delete();closeJP()},close,"Yes, delete job"));
   const cb=$("jp").querySelector("[data-c]");cb&&cb.addEventListener("click",()=>custView(cb.dataset.c));
+  $("jp").querySelectorAll("[data-pv]").forEach(b=>b.addEventListener("click",()=>prodView(b.dataset.pv)));
+  $("jp").querySelectorAll("[data-pl]").forEach(b=>b.addEventListener("click",()=>linkPart(j,b.dataset.pl)));
   $("jp").querySelectorAll("[data-dp]").forEach(b=>b.addEventListener("click",()=>confirmBox("Remove this part?","Are you sure you want to remove this part from the job?",async()=>{await saveJob(j,{parts:(j.parts||[]).filter(p=>p.id!==b.dataset.dp)})},close,"Yes, remove")));
 }
 function labourForm(j){
@@ -1497,6 +1547,203 @@ function siteForm(x,cid){
     if(x.simproId)sd.simproId=x.simproId;
     try{await db.doc("sites/"+id).set(sd);siteView(id)}catch(err){$("serr").textContent="Couldn't save: "+(err&&err.message||"try again")}});
 }
+/* ---------- stock catalogue, categories, suppliers ---------- */
+const UNITS={each:"each",m:"metre",pack:"pack",length:"length",box:"box",roll:"roll",day:"day"};
+const unitL=(u,q)=>{const l=UNITS[u]||u||"each";return u==="m"?"m":(q!=null&&+q!==1&&l!=="each"?l+"s":l)};
+const bySort=(a,b)=>(a.sort||0)-(b.sort||0)||(a.name||"").localeCompare(b.name||"");
+const topCats=()=>cats.filter(c=>!c.parent).sort(bySort);
+const subsOf=pid=>cats.filter(c=>c.parent===pid).sort(bySort);
+const catName=id=>{const c=cats.find(x=>x.id===id);return c?c.name:""};
+const supName=id=>{const s=sups.find(x=>x.id===id);return s?s.name:""};
+const pSell=p=>p.sell!==""&&p.sell!=null?+p.sell:(p.cost!==""&&p.cost!=null?Math.round(+p.cost*(1+n2(p.markup)/100)*100)/100:"");
+const isLow=p=>p.stock!==""&&p.min!==""&&p.stock!=null&&p.min!=null&&+p.stock<=+p.min;
+const usedOn=pid=>jobs.filter(j=>(j.parts||[]).some(x=>x.productId===pid));
+let stCat="",stSub="",stLow=false;
+function renderStock(){
+  const q=$("pq").value.trim().toLowerCase();
+  const tc=topCats();
+  const live=prods.filter(p=>p.active!==false||q);
+  const cnt=id=>live.filter(p=>p.cat===id).length;
+  if(stCat&&!cats.some(c=>c.id===stCat))stCat="";
+  const subs=stCat?subsOf(stCat):[];
+  $("prail").innerHTML=`<button class="pchip" data-pc="" aria-pressed="${!stCat}">All <b>${live.length}</b></button>${tc.map(c=>`<button class="pchip" data-pc="${esc(c.id)}" aria-pressed="${c.id===stCat}">${esc(c.name)} <b>${cnt(c.id)||""}</b></button>`).join("")}${live.some(isLow)?`<button class="pchip low" data-plow="1" aria-pressed="${stLow}">Low stock <b>${live.filter(isLow).length}</b></button>`:""}`;
+  $("psub").hidden=!subs.length;
+  $("psub").innerHTML=subs.length?`<button class="pchip sm" data-ps="" aria-pressed="${!stSub}">All ${esc(catName(stCat))}</button>${subs.map(s=>`<button class="pchip sm" data-ps="${esc(s.id)}" aria-pressed="${s.id===stSub}">${esc(s.name)} <b>${live.filter(p=>p.sub===s.id).length||""}</b></button>`).join("")}`:"";
+  const rows=live.filter(p=>(!stCat||p.cat===stCat)&&(!stSub||p.sub===stSub)&&(!stLow||isLow(p))&&(!q||[p.name,p.partNo,p.supCode,p.brand,supName(p.sup),catName(p.cat),catName(p.sub)].join(" ").toLowerCase().includes(q)));
+  $("pcount").textContent=rows.length+(rows.length===1?" product":" products");
+  if(!prods.length){$("plist").innerHTML=`<div class="empty"><b>No products yet</b>Add the parts and cable you buy with “+ New product”, or add them straight from a job's Parts.</div>`;return}
+  if(!rows.length){$("plist").innerHTML=`<div class="empty"><b>Nothing here</b>No products match.</div>`;return}
+  const groups=[];const order=[...tc.flatMap(c=>[[c.id,""],...subsOf(c.id).map(s=>[c.id,s.id])]),["",""]];
+  for(const [c,s] of order){const g=rows.filter(p=>(p.cat||"")===c&&(s?p.sub===s:!p.sub||!cats.some(x=>x.id===p.sub&&x.parent===c)));
+    if(g.length)groups.push({t:c?catName(c)+(s?" › "+catName(s):""):"No category",g:g.sort((a,b)=>a.name.localeCompare(b.name))})}
+  if(!q&&!stCat&&!stLow){/* also catch products whose category was deleted */const seen=new Set(groups.flatMap(x=>x.g.map(p=>p.id)));const lost=rows.filter(p=>!seen.has(p.id));if(lost.length)groups.push({t:"No category",g:lost})}
+  $("plist").innerHTML=groups.map(G=>`<h3 class="pgh">${esc(G.t)} <span>${G.g.length}</span></h3><div class="ptbl">${G.g.map(p=>{const sl=pSell(p);
+    return `<button class="prow${p.active===false?" off":""}" data-p="${esc(p.id)}"><span class="pn"><b>${esc(p.name)}</b><small>${esc([p.partNo,p.brand].filter(Boolean).join(" · "))}</small></span>
+     <span class="psu">${esc(supName(p.sup))}</span><span class="pc">${p.cost!==""?esc(money(p.cost)):"<i>no cost</i>"}</span><span class="pse">${sl!==""?esc(money(sl)):""}<small>/${esc(unitL(p.unit))}</small></span>
+     <span class="pst${isLow(p)?" low":""}">${p.stock!==""?esc(+p.stock)+" in stock":""}</span></button>`}).join("")}</div>`).join("");
+}
+function prodView(id){
+  const p=prods.find(x=>x.id===id);if(!p)return;const sl=pSell(p);const s=sups.find(x=>x.id===p.sup);
+  const uj=usedOn(id).sort((a,b)=>(b.n||0)-(a.n||0));
+  const mk=p.cost!==""&&+p.cost&&sl!==""?Math.round((sl-p.cost)/p.cost*1000)/10:null;
+  open(`<div class="shead sticky-top"><div><h2>${esc(p.name)}</h2><p class="sub" style="margin:-6px 0 0">${esc([catName(p.cat),catName(p.sub)].filter(Boolean).join(" › ")||"No category")}${p.active===false?" · not in use":""}</p></div><button class="btn warn sm" id="prDel">Delete</button></div>
+   <div class="money" style="margin:6px 0 14px"><span>Supplier cost</span><span>${p.cost!==""?esc(money(p.cost)):"Not set"} <small>/${esc(unitL(p.unit))}</small></span><span>Markup</span><span>${mk!=null?esc(mk)+"%":"—"}</span><span class="tot">Customer sell</span><span class="tot">${sl!==""?esc(money(sl)):"—"} <small>ex VAT</small></span></div>
+   <dl class="dl">${p.partNo?`<dt>Part number</dt><dd>${esc(p.partNo)}</dd>`:""}${p.brand?`<dt>Brand</dt><dd>${esc(p.brand)}</dd>`:""}
+    <dt>Supplier</dt><dd>${s?`<button class="lnk" data-su="${esc(s.id)}">${esc(s.name)}</button>`:"Not set"}${p.supCode?` · code ${esc(p.supCode)}`:""}</dd>
+    <dt>In stock</dt><dd${isLow(p)?' style="color:var(--red);font-weight:700"':""}>${p.stock!==""?esc(+p.stock)+" "+esc(unitL(p.unit,p.stock)):"Not tracked"}${p.min!==""?` · reorder at ${esc(+p.min)}`:""}${p.location?` · ${esc(p.location)}`:""}</dd>
+    ${p.notes?`<dt>Notes</dt><dd style="white-space:pre-wrap">${esc(p.notes)}</dd>`:""}</dl>
+   <h3 style="margin:16px 0 8px">Used on jobs (${uj.length})</h3>
+   <div class="list" style="grid-template-columns:minmax(0,1fr)">${uj.slice(0,30).map(j=>{const st=S[j.status]||ST[0];const q=(j.parts||[]).filter(x=>x.productId===id).reduce((t,x)=>t+n2(x.qty),0);return `<button class="card" data-j="${esc(j.id)}"><span class="no">${esc(j.no)}</span><h3>${esc(j.title||"Untitled job")}</h3><span class="chip" style="--c:${st.c}">${st.l}</span><span class="meta">${esc(q)} ${esc(unitL(p.unit,q))} · ${esc(custName(j.cust))}</span></button>`}).join("")||`<div class="empty">Not used on a job yet.</div>`}</div>
+   <div class="acts sticky-bot"><button class="btn" id="prEdit">Edit</button><span class="sp"></span><button class="btn ghost" id="prClose">Close</button></div>`);
+  $("prClose").addEventListener("click",close);$("prEdit").addEventListener("click",()=>prodForm(p));
+  const su=$("sheet").querySelector("[data-su]");su&&su.addEventListener("click",()=>supView(su.dataset.su));
+  $("sheet").querySelectorAll("[data-j]").forEach(b=>b.addEventListener("click",()=>{close();jobView(b.dataset.j)}));
+  $("prDel").addEventListener("click",()=>confirmBox(`Delete ${p.name}?`,`Are you sure? This removes ${p.name} from your catalogue.${uj.length?` It stays on the ${uj.length} job${uj.length===1?"":"s"} it's already on, at the price it was added.`:""} It can't be undone. To keep it but hide it, edit it and untick “In use”.`,async()=>{await db.doc("products/"+p.id).delete()},()=>prodView(p.id),"Yes, delete"));
+}
+function prodForm(p,done){
+  p=p||{};const isNew=!p.id;
+  const v=k=>p[k]==null?"":p[k];
+  const supOpts=sel=>`<option value="">Choose supplier…</option>${sups.filter(s=>s.active!==false||s.id===sel).sort((a,b)=>a.name.localeCompare(b.name)).map(s=>`<option value="${esc(s.id)}"${s.id===sel?" selected":""}>${esc(s.name)}</option>`).join("")}<option value="__new">+ New supplier…</option>`;
+  const catOpts=sel=>`<option value="">Choose category…</option>${topCats().map(c=>`<option value="${esc(c.id)}"${c.id===sel?" selected":""}>${esc(c.name)}</option>`).join("")}`;
+  const subOpts=(cid,sel)=>`<option value="">${cid?"Choose subcategory…":"Choose a category first"}</option>${cid?subsOf(cid).map(c=>`<option value="${esc(c.id)}"${c.id===sel?" selected":""}>${esc(c.name)}</option>`).join(""):""}`;
+  const mk0=v("markup")!==""?v("markup"):(v("cost")!==""&&v("sell")!==""&&+v("cost")?Math.round((v("sell")-v("cost"))/v("cost")*1000)/10:(isNew?35:""));
+  open(`<h2>${isNew?"New product":"Edit "+esc(p.name)}</h2><form class="f" id="prf">
+   <label>Product name<input id="prName" required value="${esc(v("name"))}" placeholder="e.g. 2.5mm twin and earth cable, grey"></label>
+   <div class="two"><label>Category<select id="prCat">${catOpts(v("cat"))}</select></label><label>Subcategory<select id="prSub">${subOpts(v("cat"),v("sub"))}</select></label></div>
+   <div class="two"><label>Brand (optional)<input id="prBrand" value="${esc(v("brand"))}" placeholder="e.g. BG, Click, Wago"></label><label>Part number (optional)<input id="prPart" value="${esc(v("partNo"))}" placeholder="e.g. 6242Y-2.5-GREY or BG822DP"></label></div>
+   <div class="two"><label>Supplier<select id="prSup">${supOpts(v("sup"))}</select></label><label>Supplier's code (optional)<input id="prSc" value="${esc(v("supCode"))}" placeholder="their product code"></label></div>
+   <label>Sold by<select id="prUnit">${Object.entries(UNITS).map(([k,l])=>`<option value="${k}"${k===(v("unit")||"each")?" selected":""}>${l}</option>`).join("")}</select></label>
+   <div class="three"><label>Supplier cost £<input id="prCost" inputmode="decimal" value="${esc(v("cost"))}" placeholder="ex VAT"></label><label>Markup %<input id="prMk" inputmode="decimal" value="${esc(mk0)}"></label><label>Customer sell £<input id="prSell" inputmode="decimal" value="${esc(v("sell"))}" placeholder="ex VAT"></label></div>
+   <p class="sub" style="margin:-4px 0 0" id="prHint">Prices per <span id="prU">${esc(unitL(v("unit")||"each"))}</span>, ex VAT.</p>
+   <div class="three"><label>In stock (optional)<input id="prStock" inputmode="decimal" value="${esc(v("stock"))}" placeholder="leave blank if not tracked"></label><label>Reorder at (optional)<input id="prMin" inputmode="decimal" value="${esc(v("min"))}"></label><label>Kept in (optional)<input id="prLoc" value="${esc(v("location"))}" placeholder="e.g. van, store"></label></div>
+   <label>Notes<textarea id="prNotes">${esc(v("notes"))}</textarea></label>
+   <label class="chk"><input type="checkbox" id="prAct"${p.active!==false?" checked":""}> In use <small>(untick to hide it from the picker without deleting)</small></label>
+   <p class="err" id="prerr"></p>
+   <div class="acts sticky-bot"><button type="button" class="btn ghost" id="prCancel">Cancel</button><span class="sp"></span><button class="btn" type="submit">Save product</button></div></form>`);
+  const num=x=>{x=String(x||"").trim().replace(/[£%,\s]/g,"");return x===""?null:+x};
+  const r2=x=>Math.round(x*100)/100;
+  $("prCat").addEventListener("change",()=>{$("prSub").innerHTML=subOpts($("prCat").value,"")});
+  $("prUnit").addEventListener("change",()=>{$("prU").textContent=unitL($("prUnit").value)});
+  $("prSup").addEventListener("change",()=>{if($("prSup").value!=="__new")return;$("prSup").value="";
+    const nm=(window.prompt?prompt("New supplier name"):"")||"";if(!nm.trim())return;const id="s"+rid();
+    db.doc("suppliers/"+id).set({name:nm.trim(),active:true});$("prSup").innerHTML=supOpts(id)});
+  const fromCost=()=>{const c=num($("prCost").value),m=num($("prMk").value);if(c!=null&&!isNaN(c)&&m!=null&&!isNaN(m))$("prSell").value=r2(c*(1+m/100)).toFixed(2)};
+  $("prCost").addEventListener("input",fromCost);$("prMk").addEventListener("input",fromCost);
+  $("prSell").addEventListener("input",()=>{const c=num($("prCost").value),s=num($("prSell").value);if(c&&s!=null&&!isNaN(s))$("prMk").value=Math.round((s-c)/c*1000)/10});
+  if(isNew&&v("cost")!==""&&v("sell")==="")fromCost();
+  $("prCancel").addEventListener("click",()=>done?done(null):isNew?close():prodView(p.id));
+  $("prf").addEventListener("submit",async e=>{e.preventDefault();
+    const c=num($("prCost").value),m=num($("prMk").value),s=num($("prSell").value),st=num($("prStock").value),mn=num($("prMin").value);
+    if([c,m,s,st,mn].some(x=>x!=null&&isNaN(x))){$("prerr").textContent="Prices and quantities must be numbers, like 12.50.";return}
+    if(!$("prCat").value){$("prerr").textContent="Choose a category.";return}
+    const id=isNew?"pr"+rid():p.id;
+    const o={name:$("prName").value.trim(),cat:$("prCat").value,sub:$("prSub").value,brand:$("prBrand").value.trim(),partNo:$("prPart").value.trim(),sup:$("prSup").value,supCode:$("prSc").value.trim(),unit:$("prUnit").value,
+      cost:c==null?"":String(r2(c)),markup:m==null?"":String(m),sell:s==null?"":String(r2(s)),stock:st==null?"":String(st),min:mn==null?"":String(mn),location:$("prLoc").value.trim(),notes:$("prNotes").value.trim(),active:$("prAct").checked};
+    try{await db.doc("products/"+id).set(o);done?done(id):prodView(id)}catch(err){$("prerr").textContent="Couldn't save: "+(err&&err.message||"try again")}});
+}
+function catManager(){
+  const row=(c,sub)=>`<div class="catr${sub?" sub":""}"><input data-cr="${esc(c.id)}" value="${esc(c.name)}" aria-label="${sub?"Subcategory":"Category"} name"><span class="note">${prods.filter(p=>(sub?p.sub:p.cat)===c.id).length}</span><button type="button" class="x" data-cx="${esc(c.id)}" aria-label="Delete ${esc(c.name)}">✕</button></div>`;
+  open(`<div class="shead sticky-top"><div><h2>Categories</h2><p class="sub" style="margin:-6px 0 0">Type over a name to rename it. The number is how many products are in it.</p></div></div>
+   <div class="catm">${topCats().map(c=>`<div class="catg">${row(c,false)}${subsOf(c.id).map(s=>row(s,true)).join("")}<button type="button" class="addday" data-ca="${esc(c.id)}">+ Add subcategory to ${esc(c.name)}</button></div>`).join("")}</div>
+   <button type="button" class="btn ghost" id="caNew" style="margin-top:12px">+ New category</button>
+   <p class="err" id="caerr"></p><div class="acts sticky-bot"><span class="sp"></span><button class="btn" id="caDone">Done</button></div>`);
+  const S2=$("sheet");
+  $("caDone").addEventListener("click",close);
+  S2.querySelectorAll("[data-cr]").forEach(inp=>inp.addEventListener("change",async()=>{const c=cats.find(x=>x.id===inp.dataset.cr);const n=inp.value.trim();if(!c||!n){inp.value=c?c.name:"";return}await db.doc("categories/"+c.id).set({...c,name:n})}));
+  const add=async(parent,name)=>{const sibs=parent?subsOf(parent):topCats();await db.doc("categories/c"+rid()).set({name,parent:parent||"",sort:(sibs.reduce((m,x)=>Math.max(m,x.sort||0),0))+1});catManager()};
+  S2.querySelectorAll("[data-ca]").forEach(b=>b.addEventListener("click",()=>{const n=(prompt("New subcategory name")||"").trim();n&&add(b.dataset.ca,n)}));
+  $("caNew").addEventListener("click",()=>{const n=(prompt("New category name")||"").trim();n&&add("",n)});
+  S2.querySelectorAll("[data-cx]").forEach(b=>b.addEventListener("click",()=>{const c=cats.find(x=>x.id===b.dataset.cx);if(!c)return;
+    const inUse=prods.filter(p=>p.cat===c.id||p.sub===c.id).length,kids=subsOf(c.id).length;
+    if(inUse||kids){$("caerr").textContent=`${c.name} still has ${inUse?inUse+" product"+(inUse===1?"":"s"):""}${inUse&&kids?" and ":""}${kids?kids+" subcategor"+(kids===1?"y":"ies"):""}. Move or delete ${inUse+kids===1?"it":"them"} first.`;return}
+    confirmBox(`Delete ${c.name}?`,`Are you sure you want to delete the ${c.parent?"subcategory":"category"} ${c.name}?`,async()=>{await db.doc("categories/"+c.id).delete()},catManager,"Yes, delete")}));
+}
+function renderSups(){
+  const q=$("uq").value.trim().toLowerCase();
+  const list=sups.filter(s=>!q||[s.name,s.contact,s.phone,s.email,s.accountNo].join(" ").toLowerCase().includes(q)).sort((a,b)=>(b.active!==false)-(a.active!==false)||a.name.localeCompare(b.name));
+  $("ucount").textContent=list.length+(list.length===1?" supplier":" suppliers");
+  if(!sups.length){$("supList").innerHTML=`<div class="empty"><b>No suppliers yet</b>Add the wholesalers and shops you buy from with “+ New supplier”.</div>`;return}
+  if(!list.length){$("supList").innerHTML=`<div class="empty"><b>Nothing here</b>No suppliers match your search.</div>`;return}
+  $("supList").innerHTML=list.map(s=>{const n=prods.filter(p=>p.sup===s.id).length;return `<button class="ccard" data-u="${esc(s.id)}"${s.active===false?' style="opacity:.6"':""}><h3>${esc(s.name)}</h3><p>${n} product${n===1?"":"s"}${s.accountNo?" · account "+esc(s.accountNo):""}${s.phone?" · "+esc(s.phone):""}</p>${s.website?`<p>${esc(s.website.replace(/^https?:\/\/(www\.)?/,"").replace(/\/$/,""))}</p>`:""}</button>`}).join("");
+}
+function supView(id){
+  const s=sups.find(x=>x.id===id);if(!s)return;const ps=prods.filter(p=>p.sup===id).sort((a,b)=>a.name.localeCompare(b.name));
+  const url=s.website?(/^https?:/.test(s.website)?s.website:"https://"+s.website):"";
+  open(`<div class="shead sticky-top"><div><h2>${esc(s.name)}</h2>${s.active===false?`<p class="sub" style="margin:-6px 0 0">Not in use</p>`:""}</div><button class="btn warn sm" id="suDel">Delete</button></div>
+   <dl class="dl">${s.accountNo?`<dt>Account no.</dt><dd>${esc(s.accountNo)}</dd>`:""}${s.contact?`<dt>Contact</dt><dd>${esc(s.contact)}</dd>`:""}
+    ${s.phone?`<dt>Phone</dt><dd><a href="tel:${esc(s.phone.replace(/\s/g,""))}">${esc(s.phone)}</a></dd>`:""}${s.email?`<dt>Email</dt><dd><a href="mailto:${esc(s.email)}">${esc(s.email)}</a></dd>`:""}
+    ${url?`<dt>Website</dt><dd><a href="${esc(url)}" target="_blank" rel="noopener">${esc(s.website.replace(/^https?:\/\/(www\.)?/,""))}</a></dd>`:""}${s.notes?`<dt>Notes</dt><dd style="white-space:pre-wrap">${esc(s.notes)}</dd>`:""}</dl>
+   <h3 style="margin:16px 0 8px">Products (${ps.length})</h3>
+   <div class="ptbl">${ps.map(p=>`<button class="prow" data-p="${esc(p.id)}"><span class="pn"><b>${esc(p.name)}</b><small>${esc([p.supCode&&"code "+p.supCode,catName(p.sub)||catName(p.cat)].filter(Boolean).join(" · "))}</small></span><span class="pc">${p.cost!==""?esc(money(p.cost)):"<i>no cost</i>"}</span><span class="pse">${pSell(p)!==""?esc(money(pSell(p))):""}<small>/${esc(unitL(p.unit))}</small></span></button>`).join("")||`<div class="empty">No products from ${esc(s.name)} yet.</div>`}</div>
+   <div class="acts sticky-bot"><button class="btn" id="suEdit">Edit</button><span class="sp"></span><button class="btn ghost" id="suClose">Close</button></div>`);
+  $("suClose").addEventListener("click",close);$("suEdit").addEventListener("click",()=>supForm(s));
+  $("sheet").querySelectorAll("[data-p]").forEach(b=>b.addEventListener("click",()=>prodView(b.dataset.p)));
+  $("suDel").addEventListener("click",()=>confirmBox(`Delete ${s.name}?`,`Are you sure? This removes ${s.name} from your suppliers.${ps.length?` Its ${ps.length} product${ps.length===1?"":"s"} will stay in the catalogue with no supplier.`:""} It can't be undone.`,async()=>{for(const p of ps){const o={...p};delete o.id;delete o.updated;o.sup="";await db.doc("products/"+p.id).set(o)}await db.doc("suppliers/"+s.id).delete()},()=>supView(s.id),"Yes, delete"));
+}
+function supForm(s){
+  const isNew=!s;s=s||{name:"",accountNo:"",contact:"",phone:"",email:"",website:"",notes:"",active:true};
+  open(`<h2>${isNew?"New supplier":"Edit "+esc(s.name)}</h2><form class="f" id="suf">
+   <div class="two"><label>Name<input id="suName" required value="${esc(s.name)}" placeholder="e.g. TLC Direct"></label><label>Your account no. (optional)<input id="suAcc" value="${esc(s.accountNo)}"></label></div>
+   <div class="two"><label>Contact name<input id="suCon" value="${esc(s.contact)}"></label><label>Phone<input id="suPhone" inputmode="tel" value="${esc(s.phone)}"></label></div>
+   <div class="two"><label>Email<input id="suEmail" type="email" value="${esc(s.email)}"></label><label>Website<input id="suWeb" value="${esc(s.website)}" placeholder="e.g. tlc-direct.co.uk"></label></div>
+   <label>Notes<textarea id="suNotes" placeholder="e.g. trade discount, branch, delivery days">${esc(s.notes)}</textarea></label>
+   <label class="chk"><input type="checkbox" id="suAct"${s.active!==false?" checked":""}> In use</label>
+   <p class="err" id="suerr"></p>
+   <div class="acts sticky-bot"><button type="button" class="btn ghost" id="suCancel">Cancel</button><span class="sp"></span><button class="btn" type="submit">Save</button></div></form>`);
+  $("suCancel").addEventListener("click",()=>isNew?close():supView(s.id));
+  $("suf").addEventListener("submit",async e=>{e.preventDefault();const id=isNew?"s"+rid():s.id;
+    const o={name:$("suName").value.trim(),accountNo:$("suAcc").value.trim(),contact:$("suCon").value.trim(),phone:$("suPhone").value.trim(),email:$("suEmail").value.trim(),website:$("suWeb").value.trim(),notes:$("suNotes").value.trim(),active:$("suAct").checked};
+    try{await db.doc("suppliers/"+id).set(o);supView(id)}catch(err){$("suerr").textContent="Couldn't save: "+(err&&err.message||"try again")}});
+}
+/* pick a catalogue product for a job */
+function partPicker(j,pre){
+  let q="",cf="";
+  const draw=()=>{const ql=q.toLowerCase();
+    const list=prods.filter(p=>p.active!==false&&(!cf||p.cat===cf)&&(!ql||[p.name,p.partNo,p.supCode,p.brand,supName(p.sup),catName(p.sub)].join(" ").toLowerCase().includes(ql))).sort((a,b)=>a.name.localeCompare(b.name));
+    $("ppRes").innerHTML=list.slice(0,40).map(p=>`<button type="button" class="prow" data-pp="${esc(p.id)}"><span class="pn"><b>${esc(p.name)}</b><small>${esc([catName(p.sub)||catName(p.cat),supName(p.sup),p.partNo].filter(Boolean).join(" · "))}</small></span><span class="pse">${pSell(p)!==""?esc(money(pSell(p))):"<i>no price</i>"}<small>/${esc(unitL(p.unit))}</small></span><span class="pst${isLow(p)?" low":""}">${p.stock!==""?esc(+p.stock)+" in stock":""}</span></button>`).join("")
+      +(list.length>40?`<p class="note">Showing 40 of ${list.length}. Type to narrow down.</p>`:"")
+      +(!list.length?`<div class="empty" style="padding:18px"><b>Not in your catalogue</b>Add it as a new product and it goes on the job too.</div>`:"");};
+  open(`<div class="shead sticky-top"><div><h2>Add a part to ${esc(j.no)}</h2><p class="sub" style="margin:-6px 0 0">Choose from your catalogue</p></div><button type="button" class="btn sm" id="ppNew">+ New product</button></div>
+   <div class="tools" style="margin:0 0 10px"><input id="ppQ" type="search" placeholder="Search name, part number, brand or supplier" aria-label="Search catalogue"><select id="ppCat" aria-label="Category"><option value="">All categories</option>${topCats().map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}</select></div>
+   <div class="ptbl" id="ppRes"></div>
+   <div class="acts sticky-bot"><span class="sp"></span><button type="button" class="btn ghost" id="ppCancel">Cancel</button></div>`);
+  draw();
+  $("ppQ").addEventListener("input",()=>{q=$("ppQ").value.trim();draw()});
+  $("ppCat").addEventListener("change",()=>{cf=$("ppCat").value;draw()});
+  $("ppCancel").addEventListener("click",close);
+  $("ppRes").addEventListener("click",e=>{const b=e.target.closest("[data-pp]");b&&partQty(j,b.dataset.pp)});
+  $("ppNew").addEventListener("click",()=>prodForm({name:q},id=>id?partQty(j,id):partPicker(j)));
+  if(pre)partQty(j,pre);
+}
+function partQty(j,pid){
+  const p=prods.find(x=>x.id===pid);if(!p){partPicker(j);return}const sl=pSell(p);
+  open(`<h2>${esc(p.name)}</h2><p class="sub" style="margin:-6px 0 12px">${esc([supName(p.sup),p.partNo,p.stock!==""?+p.stock+" in stock":""].filter(Boolean).join(" · "))}</p><form class="f" id="pqf">
+   <div class="two"><label>Quantity (${esc(unitL(p.unit,2))})<input id="pqQty" inputmode="decimal" value="1" required></label><label>Where / note (optional)<input id="pqNote" placeholder="e.g. utility room"></label></div>
+   <div class="three"><label>Supplier cost £<input id="pqCost" inputmode="decimal" value="${p.cost!==""?esc((+p.cost).toFixed(2)):""}"></label><label>Markup %<input id="pqMk" inputmode="decimal" value="${p.cost!==""&&+p.cost&&sl!==""?Math.round((sl-p.cost)/p.cost*1000)/10:esc(p.markup)}"></label><label>Customer sell £<input id="pqSell" inputmode="decimal" value="${sl!==""?esc((+sl).toFixed(2)):""}"></label></div>
+   <p class="sub" style="margin:-4px 0 0">Each, ex VAT. Changing these here only affects this job.</p>
+   <p class="err" id="pqerr"></p>
+   <div class="acts sticky-bot"><button type="button" class="btn ghost" id="pqBack">Back</button><span class="sp"></span><button class="btn" type="submit">Add to job</button></div></form>`);
+  const num=x=>{x=String(x||"").trim().replace(/[£%,\s]/g,"");return x===""?null:+x};const r2=x=>Math.round(x*100)/100;
+  const fc=()=>{const c=num($("pqCost").value),m=num($("pqMk").value);if(c!=null&&!isNaN(c)&&m!=null&&!isNaN(m))$("pqSell").value=r2(c*(1+m/100)).toFixed(2)};
+  $("pqCost").addEventListener("input",fc);$("pqMk").addEventListener("input",fc);
+  $("pqSell").addEventListener("input",()=>{const c=num($("pqCost").value),s=num($("pqSell").value);if(c&&s!=null&&!isNaN(s))$("pqMk").value=Math.round((s-c)/c*1000)/10});
+  $("pqBack").addEventListener("click",()=>partPicker(j));
+  $("pqQty").select();
+  $("pqf").addEventListener("submit",async e=>{e.preventDefault();const q=num($("pqQty").value),c=num($("pqCost").value),s=num($("pqSell").value);
+    if(!(q>0)){$("pqerr").textContent="Quantity must be a number above 0.";return}
+    if(c!=null&&isNaN(c)||s!=null&&isNaN(s)){$("pqerr").textContent="Prices must be numbers, like 12.50.";return}
+    const note=$("pqNote").value.trim();
+    const line={id:"p"+rid(),productId:p.id,desc:p.name+(note?" ("+note+")":""),qty:q,cost:c==null?"":r2(c),sell:s==null?"":r2(s),supplier:supName(p.sup),supplierId:p.sup||""};
+    try{await saveJob(j,{parts:[...(j.parts||[]),line]});close()}catch(err){$("pqerr").textContent="Couldn't save: "+(err&&err.message||"try again")}});
+}
+/* turn a free-typed job part into a catalogue product and link it */
+function linkPart(j,partId){
+  const pt=(j.parts||[]).find(x=>x.id===partId);if(!pt)return;
+  const sid=pt.supplierId||(sups.find(s=>s.name.toLowerCase()===String(pt.supplier||"").toLowerCase())||{}).id||"";
+  prodForm({name:pt.desc,cost:pt.cost===""?"":String(pt.cost),sell:pt.sell===""?"":String(pt.sell),sup:sid},async id=>{if(!id){close();return}
+    const parts=(j.parts||[]).map(x=>x.id===partId?{...x,productId:id,supplierId:(prods.find(p=>p.id===id)||{}).sup||sid,supplier:supName((prods.find(p=>p.id===id)||{}).sup||sid)||x.supplier}:x);
+    try{await saveJob(j,{parts});close()}catch(e){close()}});
+}
 function confirmBox(title,text,fn,onCancel,yes){
   open(`<h2>${esc(title)}</h2><p>${esc(text)}</p><p class="err" id="xerr"></p><div class="acts"><button class="btn ghost" id="xNo">Cancel</button><span class="sp"></span><button class="btn warn" id="xYes">${esc(yes||"Delete")}</button></div>`);
   $("xNo").addEventListener("click",()=>onCancel?onCancel():close());
@@ -1510,6 +1757,12 @@ $("scrim").addEventListener("click",()=>menu(false));
 $("home").addEventListener("click",e=>{const t=e.target.closest("[data-go]");if(t){setView(t.dataset.go,t.dataset.f);return}const j=e.target.closest("[data-j]");j&&jobView(j.dataset.j)});
 $("sq").addEventListener("input",renderSites);
 $("eq").addEventListener("input",renderEmps);
+$("pq").addEventListener("input",renderStock);$("uq").addEventListener("input",renderSups);
+$("catBtn").addEventListener("click",catManager);
+$("prail").addEventListener("click",e=>{const b=e.target.closest("[data-pc],[data-plow]");if(!b)return;if(b.dataset.plow){stLow=!stLow}else{stCat=b.dataset.pc;stSub="";stLow=false}renderStock()});
+$("psub").addEventListener("click",e=>{const b=e.target.closest("[data-ps]");if(b){stSub=b.dataset.ps;renderStock()}});
+$("plist").addEventListener("click",e=>{const b=e.target.closest("[data-p]");b&&prodView(b.dataset.p)});
+$("supList").addEventListener("click",e=>{const b=e.target.closest("[data-u]");b&&supView(b.dataset.u)});
 $("empList").addEventListener("click",e=>{const b=e.target.closest("[data-e]");b&&empView(b.dataset.e)});
 $("siteList").addEventListener("click",e=>{const b=e.target.closest("[data-s]");b&&siteView(b.dataset.s)});
 $("wPrev").addEventListener("click",()=>{if(dmode==="month")mon=new Date(mon.getFullYear(),mon.getMonth()-1,1);else wk.setDate(wk.getDate()-7);renderDiary()});
@@ -1521,7 +1774,7 @@ $("month").addEventListener("click",e=>{const c=e.target.closest("[data-m]");if(
 $("vDiary").addEventListener("click",e=>{if(TG.wide()&&e.target.closest(".tg"))return;
   const rmb=e.target.closest("[data-rmj]");if(rmb){e.stopPropagation();const j=jobs.find(x=>x.id===rmb.dataset.rmj);j&&removeVisit(j,+rmb.dataset.rm);return}const j=e.target.closest("[data-j]");if(j){jobView(j.dataset.j);return}
   const a=e.target.closest("[data-d]");if(a){const sj=schedFor&&jobs.find(x=>x.id===schedFor);sj?addVisit(sj,a.dataset.d):bookDay(a.dataset.d)}});
-$("addBtn").addEventListener("click",()=>{const a=(VIEWS[view]||{}).add;a==="emp"?empForm():a==="cust"?custForm():a==="enquiry"||a==="quoted"?jobForm(null,{status:a}):jobForm()});
+$("addBtn").addEventListener("click",()=>{const a=(VIEWS[view]||{}).add;a==="prod"?prodForm():a==="sup"?supForm():a==="emp"?empForm():a==="cust"?custForm():a==="enquiry"||a==="quoted"?jobForm(null,{status:a}):jobForm()});
 $("rail").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(b){filter=b.dataset.f;renderJobs()}});
 $("q").addEventListener("input",renderJobs);
 $("cq").addEventListener("input",renderCusts);
@@ -1535,6 +1788,9 @@ db.collection("jobs").onSnapshot(snap=>{jobs=snap.docs.map(d=>({...d.data(),id:d
 db.collection("sites").onSnapshot(snap=>{sites=snap.docs.map(d=>({...d.data(),id:d.id}));render()});
 db.collection("customers").onSnapshot(snap=>{custs=snap.docs.map(d=>({...d.data(),id:d.id}));loaded.c=true;render()});
 db.collection("employees").onSnapshot(snap=>{emps=snap.docs.map(d=>({...d.data(),id:d.id}));render()});
+db.collection("suppliers").onSnapshot(snap=>{sups=snap.docs.map(d=>({...d.data(),id:d.id}));render()});
+db.collection("categories").onSnapshot(snap=>{cats=snap.docs.map(d=>({...d.data(),id:d.id}));render()});
+db.collection("products").onSnapshot(snap=>{prods=snap.docs.map(d=>({...d.data(),id:d.id}));render()});
 Store.start();
 }
 </script>

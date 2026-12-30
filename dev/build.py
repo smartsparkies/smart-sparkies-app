@@ -65,6 +65,9 @@ db.collection("jobs").onSnapshot(snap=>{jobs=snap.docs.map(d=>({...d.data(),id:d
 db.collection("sites").onSnapshot(snap=>{sites=snap.docs.map(d=>({...d.data(),id:d.id}));render()});
 db.collection("customers").onSnapshot(snap=>{custs=snap.docs.map(d=>({...d.data(),id:d.id}));loaded.c=true;render()});
 db.collection("employees").onSnapshot(snap=>{emps=snap.docs.map(d=>({...d.data(),id:d.id}));render()});
+db.collection("suppliers").onSnapshot(snap=>{sups=snap.docs.map(d=>({...d.data(),id:d.id}));render()});
+db.collection("categories").onSnapshot(snap=>{cats=snap.docs.map(d=>({...d.data(),id:d.id}));render()});
+db.collection("products").onSnapshot(snap=>{prods=snap.docs.map(d=>({...d.data(),id:d.id}));render()});
 Store.start();'''+s[end:]
 s=s.replace('if(!db){msg("Still connecting to your saved data…");return}','')
 open('index.html','w').write(s)

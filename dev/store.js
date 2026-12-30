@@ -3,7 +3,7 @@
 const Store=(()=>{
   const SB_URL="https://omogwqbylnnntkfylbsv.supabase.co";
   const SB_KEY="sb_publishable_ZRC_eTROCOW7vC7OEiRI3Q__LWFJoZ2";
-  const T=["customers","sites","jobs","employees"];
+  const T=["customers","sites","jobs","employees","suppliers","categories","products"];
   const g=id=>document.getElementById(id);
   const ld=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
   const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){lastErr="This device's storage is full"}};
@@ -24,6 +24,15 @@ const Store=(()=>{
   MAP.employees={
     toRow:o=>({number:num(o.number),name:o.name||"",kind:o.kind||"employee",phone:o.phone||null,email:(o.email||"").trim().toLowerCase()||null,cost_rate:num(o.costRate),charge_rate:num(o.chargeRate),notes:o.notes||null,can_login:!!o.canLogin,active:o.active!==false}),
     fromRow:r=>({number:r.number,name:r.name||"",kind:r.kind||"employee",phone:r.phone||"",email:r.email||"",costRate:r.cost_rate==null?"":String(r.cost_rate),chargeRate:r.charge_rate==null?"":String(r.charge_rate),notes:r.notes||"",canLogin:!!r.can_login,active:r.active!==false,userId:r.user_id||null,created:(r.created_at||"").slice(0,10)})};
+  MAP.suppliers={
+    toRow:o=>({name:o.name||"",account_no:o.accountNo||null,contact:o.contact||null,phone:o.phone||null,email:o.email||null,website:o.website||null,notes:o.notes||null,active:o.active!==false}),
+    fromRow:r=>({name:r.name||"",accountNo:r.account_no||"",contact:r.contact||"",phone:r.phone||"",email:r.email||"",website:r.website||"",notes:r.notes||"",active:r.active!==false})};
+  MAP.categories={
+    toRow:o=>({name:o.name||"",parent_id:o.parent||null,sort:num(o.sort)||0}),
+    fromRow:r=>({name:r.name||"",parent:r.parent_id||"",sort:r.sort||0})};
+  MAP.products={
+    toRow:o=>({name:o.name||"",part_no:o.partNo||null,supplier_code:o.supCode||null,brand:o.brand||null,category_id:o.cat||null,subcategory_id:o.sub||null,supplier_id:o.sup||null,unit:o.unit||"each",cost:num(o.cost),markup:num(o.markup),sell:num(o.sell),stock_qty:num(o.stock),min_qty:num(o.min),location:o.location||null,notes:o.notes||null,active:o.active!==false}),
+    fromRow:r=>{const s=v=>v==null?"":String(+v);return {name:r.name||"",partNo:r.part_no||"",supCode:r.supplier_code||"",brand:r.brand||"",cat:r.category_id||"",sub:r.subcategory_id||"",sup:r.supplier_id||"",unit:r.unit||"each",cost:s(r.cost),markup:s(r.markup),sell:s(r.sell),stock:s(r.stock_qty),min:s(r.min_qty),location:r.location||"",notes:r.notes||"",active:r.active!==false,updated:r.updated_at}}};
   const clean=o=>{for(const k in o)if(o[k]===undefined)delete o[k];return o};
 
   let sb=null;try{sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"ss-auth"}})}catch(e){}
@@ -31,7 +40,7 @@ const Store=(()=>{
   let outbox=ld("ss_outbox",[]);
   let me=ld("ss_me",null); /* {id,email,role,name} cached so the app opens offline */
   let session=null,busy=false,lastSync=ld("ss_last",0),lastErr="";
-  const subs={customers:[],sites:[],jobs:[],employees:[]};
+  const subs={};T.forEach(t=>subs[t]=[]);
   const snap=t=>({docs:Object.entries(data[t]).map(([id,o])=>({id,data:()=>o}))});
   const emit=t=>subs[t].forEach(f=>f(snap(t)));
   const saveT=t=>sv("ss_"+t,data[t]);
